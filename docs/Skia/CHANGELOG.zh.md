@@ -4,6 +4,64 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [17.2.0] — EWP 按钮面与重绘时序（G1／H5）＋ 悬停保活
+
+### 新增
+
+- **HTML 按钮 span**（`legacy.spans` 内加法；⛔ 新 cap、`hello.proto` 不动）：顶层 `BuildSpans` 与 div 子级 `BuildDivChildrenCore` 在按钮跨度边界发 `kind:"button"{start,end,x,advance,value[,title]}`（div 子级另带 `y`／`depth`，`x` 相对 div 内容框）。样式与文本仍由 text spans 承担，旧前端落 `unsupported` 计数
+- **`REDRAW 0` 期间 legacy 事件缓冲**（H5）：`line`／`clear` 族不直发，在原生重绘点（`CliFramePainted`）／输入边界（`OnWaitInput`）／`snapshot`／`sys.state`／终局前整批放行；阀门 4096 条·16 MB，`ClearDisplay` 丢弃死场景缓冲
+
+### 变更
+
+- **放行顺序加固**（H5-2）：直发前先 flush 积压批（`REDRAW 1` 的新行不得先于积压行到达）；`OnWaitInput` 的兜底放行移到 `inputReq` 判空之前；`batchBufBytes` 改按 UTF-8 实际字节计数
+- **`--ewp`／`--ewp-headless` 不再受 `Config.FPS` 重绘节流**：`msPerFrame` 固定 `1000/60`（保留防抖，GUI 行为不变）
+- **div 按钮面按可见行范围收集**：`CollectSelectableButtons` 只取屏幕内的 div 按钮，滚动区外的历史按钮不再进 `input.request.buttons`（全量形态留给 CLI screen／诊断）
+- **`<div align=…>` 接受并忽略**（`left`／`center`／`right`）：此前未知属性会丢弃整行 HTML；几何仍由 `xpos`／`width`／`height` 决定
+- **命中几何单一化**：`MoveMouse` 与 `HitTestButtonAt` 各自写了一套「点 → 命中按钮」的行／div 遍历，合并为 `HitTestButtons`（`HitPolicy` 三个口径开关：屏底行／重叠收集／div 层序），绘制侧与 rect 自检面走同一实现；可见行为不变
+- **版本签名**：`Skiav17.1` → `Skiav17.2`
+
+### 修复
+
+- **悬停高亮跨整屏重排保活**：`ButtonIsPointing` 判对象引用，重排（`CLEARLINE`＋重印／HTML 重建）重建按钮对象后 `pointingStrings` 只剩上一代对象，高亮要到下次鼠标移动才恢复；无 `Timelimit` 的等待原本没有任何兜底。改为在 `RefreshStrings` 的绘制边界（`verticalScrollBarUpdate()` 之后、`window.Refresh()` 之前）按世代清理并重算命中；命中输入用 `MoveMouse` 缓存的**逻辑**坐标，无窗（`EwpHeadlessMode`）早退
+- **tooltip 判据改内容键**（`Title`＋按钮自身文本＋`PointX,Width`）：此前按引用判等，整屏重排的界面上气泡每帧复位、400 ms 延时永远等不到；`lastPointingString` 仍按引用供 rikaichan
+- 删除 `endTimer`×2／`InputMouseKey`／`endMacro` 的 `MoveMouse` 兜底（只在 `inputReq.NeedValue` 下触发且读物理坐标）
+
+### 未验收
+
+- 悬停／tooltip 的 GUI 人眼细验（用户已冒烟：动态地图高亮常亮、tooltip 正常）
+- Android 真机（SkiaX 侧只验双 TFM 构建）
+
+### 验收（2026-11-05）
+
+- `dotnet build Emuera.sln -c Debug` 0 error（既有 CA 警告 971 条）；`Emuera.Headless` 0 error
+- eraWire `g1_button_gate`／`h5_redraw_gate`／`g3_sprite_rt_gate`／`g4_title_img_gate`／`imgset6_fe_probe` PASS；`t7_docs_audit` PASS
+- eraWire `pixel_frame_gate --headless` PASS
+
+***
+
+## [17.1.0] — 运行期 sprite 失效面（R-IMG-1b）
+
+### 新增
+
+- **`sprite.invalidate`**（并入 cap `sprite.export`；⛔ 新 cap、`hello.proto` 不动）：`{texture,rev}`／`{all:true,rev}`。`rev` 是**作废水位**——失效在脚本线程即时执行、事件按帧边界合并发送
+- `EwpSpriteExport.Invalidate(name)`／`InvalidateAll()`：按名／全量作废（`map`／LRU／字节账本同步，`revSeq` 不回退）
+- `AppContents` 静态事件 `SpriteDisposed`／`SpriteDisposedAll`：`SPRITEDISPOSE`／`SPRITEDISPOSEALL`，同名 `SPRITECREATE` 顶替旧条目时也发通知
+
+### 变更
+
+- 失效快照的旧 rev 回 `sprite.data.fail{code:"expired"}`（不是 `not_found`）。`ClearDisplay`／`sys.title` 例外：快照与 `expired` 一起清空，旧 rev 回 `not_found`
+- **版本签名**：`Skiav17` → `Skiav17.1`
+
+### 未验收
+
+- 真实 `MOB_SYSTEM` 预览重建链的人眼确认
+
+### 验收（2026-11-04）
+
+- eraWire `rimg1b_sprite`／`rimg1b_fe`／`tierb` PASS；`t7_ci` 15 套件 PASS
+
+***
+
 ## [17.0.0] — 内存优化与背景快照转正（16.6.14／16.6.15 合并发布）
 
 > 16.6.14／16.6.15 是 `develop-skiasharp` 上的开发版本，未单独出包。本版把两段的改动一并对外发布，明细仍见下方 16.6.14／16.6.15 两段。

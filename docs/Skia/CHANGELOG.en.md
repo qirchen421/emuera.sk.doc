@@ -4,6 +4,64 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [17.2.0] — EWP button surface and repaint timing (G1 / H5) + hover keep-alive
+
+### Added
+
+- **HTML button spans** (additive inside `legacy.spans`; no new cap, `hello.proto` unchanged): the top-level `BuildSpans` and the div child `BuildDivChildrenCore` emit `kind:"button"{start,end,x,advance,value[,title]}` at button span boundaries (div children also carry `y` / `depth`, with `x` relative to the div content box). Styling and text stay on text spans; older frontends fall back to the `unsupported` counter
+- **Legacy event buffering during `REDRAW 0`** (H5): `line` / `clear` events are not sent directly but released as one batch at native repaint points (`CliFramePainted`), input boundaries (`OnWaitInput`), `snapshot`, `sys.state` and before terminal states; valve at 4096 items / 16 MB, `ClearDisplay` drops buffers of a dead scene
+
+### Changed
+
+- **Release ordering hardened** (H5-2): flush the pending batch before sending directly (new lines from `REDRAW 1` must not arrive before buffered ones); the `OnWaitInput` fallback release now runs before the `inputReq` null check; `batchBufBytes` counts real UTF-8 bytes
+- **`--ewp` / `--ewp-headless` no longer inherit the `Config.FPS` repaint throttle**: `msPerFrame` is pinned to `1000/60` (debounce kept, GUI behaviour unchanged)
+- **Div button surface collected per visible line range**: `CollectSelectableButtons` returns only on-screen div buttons, so scrolled-away historical buttons no longer enter `input.request.buttons` (the full form stays for the CLI screen / diagnostics)
+- **`<div align=…>` accepted and ignored** (`left` / `center` / `right`): an unknown attribute used to drop the whole HTML line; geometry still comes from `xpos` / `width` / `height`
+- **Hit-test geometry unified**: the duplicated row/div hit-test traversals in `MoveMouse` and `HitTestButtonAt` are merged into `HitTestButtons` (with a `HitPolicy` of three knobs: bottom line / overlap collection / div layer order), so the paint side and the rect self-check oracle share one implementation; visible behaviour unchanged
+- **Version signature**: `Skiav17.1` -> `Skiav17.2`
+
+### Fixed
+
+- **Hover highlight kept alive across full relayouts**: `ButtonIsPointing` compares object references, so after a relayout (`CLEARLINE` + reprint / HTML rebuild) rebuilds the buttons, `pointingStrings` only holds the previous generation and the highlight does not return until the next mouse move (waits without `Timelimit` had no fallback at all). Generation pruning and hit re-computation now run at the `RefreshStrings` paint boundary (after `verticalScrollBarUpdate()`, before `window.Refresh()`); hit input uses the **logical** coordinate cached by `MoveMouse`, and windowless (`EwpHeadlessMode`) returns early
+- **Tooltip identity switched to a content key** (`Title` + the button's own text + `PointX,Width`): reference comparison reset the balloon every frame on relayout-heavy screens, so the 400 ms delay never elapsed; `lastPointingString` still serves rikaichan by reference
+- Removed the `MoveMouse` fallbacks in `endTimer` x2 / `InputMouseKey` / `endMacro` (they only ran under `inputReq.NeedValue` and read physical coordinates)
+
+### Unverified
+
+- GUI eyeball pass on hover / tooltip (the user smoke-tested: highlight stays lit on the animated map, tooltip works)
+- Android device (SkiaX side only verifies the dual-TFM build)
+
+### Verification (2026-11-05)
+
+- `dotnet build Emuera.sln -c Debug` 0 error (971 pre-existing CA warnings); `Emuera.Headless` 0 error
+- eraWire `g1_button_gate` / `h5_redraw_gate` / `g3_sprite_rt_gate` / `g4_title_img_gate` / `imgset6_fe_probe` PASS; `t7_docs_audit` PASS
+- eraWire `pixel_frame_gate --headless` PASS
+
+***
+
+## [17.1.0] — Runtime sprite invalidation (R-IMG-1b)
+
+### Added
+
+- **`sprite.invalidate`** (joins cap `sprite.export`; no new cap, `hello.proto` unchanged): `{texture,rev}` / `{all:true,rev}`. `rev` is a **watermark**: invalidation runs immediately on the script thread while events coalesce at frame boundaries
+- `EwpSpriteExport.Invalidate(name)` / `InvalidateAll()`: invalidate by name / wholesale (map, LRU and the byte ledger kept in sync; `revSeq` never rewinds)
+- `AppContents` static events `SpriteDisposed` / `SpriteDisposedAll`: fired by `SPRITEDISPOSE` / `SPRITEDISPOSEALL` and when a same-name `SPRITECREATE` replaces an entry
+
+### Changed
+
+- A stale rev returns `sprite.data.fail{code:"expired"}` (not `not_found`). `ClearDisplay` / `sys.title` are exceptions: snapshot and `expired` are cleared together and old revs return `not_found`
+- **Version signature**: `Skiav17` -> `Skiav17.1`
+
+### Unverified
+
+- Eyeball check of the real `MOB_SYSTEM` preview rebuild chain
+
+### Verification (2026-11-04)
+
+- eraWire `rimg1b_sprite` / `rimg1b_fe` / `tierb` PASS; `t7_ci` 15 suites PASS
+
+***
+
 ## [17.0.0] — Memory optimisation and background snapshots out of preview (16.6.14 / 16.6.15 rolled up)
 
 > 16.6.14 / 16.6.15 were `develop-skiasharp` development builds and were never shipped on their own. This release publishes both together; details remain in the 16.6.14 / 16.6.15 sections below.

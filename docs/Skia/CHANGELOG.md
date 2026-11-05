@@ -4,6 +4,64 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [17.2.0] — EWP のボタン面と再描画タイミング（G1／H5）＋ ホバー維持
+
+### 追加
+
+- **HTML ボタン span**（`legacy.spans` 内の加法。新規 cap なし、`hello.proto` 据え置き）: トップレベル `BuildSpans` と div 子要素 `BuildDivChildrenCore` がボタン区間の境界に `kind:"button"{start,end,x,advance,value[,title]}` を発行する（div 子要素は `y`／`depth` 付き、`x` は div 内容枠基準）。スタイルとテキストは従来どおり text span が担い、旧 FE は `unsupported` カウントに落ちる
+- **`REDRAW 0` 中の legacy イベントバッファリング**（H5）: `line`／`clear` 系は直送せず、ネイティブ再描画点（`CliFramePainted`）／入力境界（`OnWaitInput`）／`snapshot`／`sys.state`／終局前に一括放出。バルブは 4096 件・16 MB、`ClearDisplay` は死んだシーンのバッファを破棄
+
+### 変更
+
+- **放出順の加固**（H5-2）: 直送前に滞留バッチを flush（`REDRAW 1` の新規行が滞留行より先に届かない）。`OnWaitInput` の予備放出を `inputReq` の null 判定前に移動。`batchBufBytes` は UTF-8 実バイトで計数
+- **`--ewp`／`--ewp-headless` は `Config.FPS` の再描画スロットルを受けない**: `msPerFrame` を `1000/60` に固定（デバウンスは維持、GUI の挙動は不変）
+- **div ボタン面は可視行範囲のみ収集**: `CollectSelectableButtons` は画面内の div ボタンだけを返し、スクロール外の履歴ボタンは `input.request.buttons` に載らない（全量形は CLI screen／診断用に残す）
+- **`<div align=…>` を受理して無視**（`left`／`center`／`right`）: 未知属性で行全体が捨てられていたのを回避。ジオメトリは `xpos`／`width`／`height` のまま
+- **ヒット幾何の単一化**：`MoveMouse` と `HitTestButtonAt` がそれぞれ持っていた「点 → ヒット先ボタン」の行／div 探索を `HitTestButtons` に統合（`HitPolicy` の 3 口径スイッチ：画面最下行／重複収集／div レイヤー順）。描画面と rect 自己検査が同じ実装を共有し、見た目の挙動は不変
+- **バージョン署名**: `Skiav17.1` → `Skiav17.2`
+
+### 修正
+
+- **ホバーハイライトの維持**: `ButtonIsPointing` はオブジェクト参照で判定するため、全画面再レイアウト（`CLEARLINE`＋再印刷／HTML 再構築）でボタンが作り直されると `pointingStrings` に旧世代だけが残り、ハイライトは次のマウス移動まで戻らなかった（`Timelimit` 無しの待機には従来フォールバックが無い）。`RefreshStrings` の描画境界（`verticalScrollBarUpdate()` の後、`window.Refresh()` の前）で世代整理とヒット再計算を行う。ヒット入力は `MoveMouse` が保持する**論理**座標、無窓（`EwpHeadlessMode`）は早期 return
+- **tooltip の判定を内容キーへ**（`Title`＋ボタン自身のテキスト＋`PointX,Width`）: 参照比較では全画面再レイアウトの画面で毎フレーム吹き出しがリセットされ、400 ms の遅延が成立しなかった
+- `endTimer`×2／`InputMouseKey`／`endMacro` の `MoveMouse` フォールバックを削除（`inputReq.NeedValue` の時だけ動き、物理座標を読んでいた）
+
+### 未検証
+
+- ホバー／tooltip の GUI 目視細部（ユーザーは動くマップでハイライト常時点灯・tooltip 正常をスモーク済み）
+- Android 実機（SkiaX 側はデュアル TFM ビルドのみ）
+
+### 検証（2026-11-05）
+
+- `dotnet build Emuera.sln -c Debug` 0 error（既存 CA 警告 971 件）。`Emuera.Headless` 0 error
+- eraWire `g1_button_gate`／`h5_redraw_gate`／`g3_sprite_rt_gate`／`g4_title_img_gate`／`imgset6_fe_probe` PASS。`t7_docs_audit` PASS
+- eraWire `pixel_frame_gate --headless` PASS
+
+***
+
+## [17.1.0] — 実行時スプライト無効化（R-IMG-1b）
+
+### 追加
+
+- **`sprite.invalidate`**（cap `sprite.export` に同居。新規 cap なし、`hello.proto` 据え置き）: `{texture,rev}`／`{all:true,rev}`。`rev` は**失効水位**で、失効はスクリプトスレッドで即時実行し、イベントはフレーム境界で合流送出する
+- `EwpSpriteExport.Invalidate(name)`／`InvalidateAll()`: 名前指定／全量の失効（map／LRU／バイト台帳を同期、`revSeq` は巻き戻さない）
+- `AppContents` の静的イベント `SpriteDisposed`／`SpriteDisposedAll`: `SPRITEDISPOSE`／`SPRITEDISPOSEALL`、同名 `SPRITECREATE` による置換でも通知
+
+### 変更
+
+- 失効済み rev は `sprite.data.fail{code:"expired"}` を返す（`not_found` ではない）。`ClearDisplay`／`sys.title` は例外で、スナップショットと `expired` を同時に破棄し旧 rev は `not_found`
+- **バージョン署名**: `Skiav17` → `Skiav17.1`
+
+### 未検証
+
+- 実 `MOB_SYSTEM` のプレビュー再構築チェーンの目視確認
+
+### 検証（2026-11-04）
+
+- eraWire `rimg1b_sprite`／`rimg1b_fe`／`tierb` PASS。`t7_ci` 15 スイート PASS
+
+***
+
 ## [17.0.0] — メモリ最適化と背景スナップショットの正式化（16.6.14／16.6.15 の集約）
 
 > 16.6.14／16.6.15 は `develop-skiasharp` 上の開発版で、単独では配布していない。本版でこの 2 版の変更をまとめて公開する。細目は下の 16.6.14／16.6.15 の各節を参照。

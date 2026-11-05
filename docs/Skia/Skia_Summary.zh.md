@@ -216,6 +216,9 @@
     - **协商**：`hello` 报 caps 与网格基准（cellW/cellH/lineH/font），前端 `hello.ok` 回传视口与像素模式开关
     - **背压**：信用窗（未 ack 帧数上限）暂停发送但脚本继续执行；像素流过载丢帧不阻塞
     - **运行期精灵快照（v0.3）**：`sprite.req` → `sprite.data`（PNG）／`sprite.data.fail`，`sprite.set.rev` 与 `snapshot.full.sprites[].rev` 标识不可变快照；前端在 `hello.ok` 声明 `sprite.export` cap 后引擎才提供，未声明则 `sprite.req` 被忽略；`sys.title` 回标题并清空快照缓存；`hello.proto=EWP/0.3`（命令面与 v0.2 同形）。动画精灵带 `anim{count,delays}` 帧表（v16.6.11），可用 `sprite.req` 的负 rev（`frame = -rev-1`）按帧获取；`div.children` 的子图像同形（v16.6.12）。**CBG 合成快照**（v16.6.15）：cap `bg` 提供 `bg.set`／`bg.data`／`bg.fail`／`bg.clear`、FE→VM `bg.req`（按 rev 重取）、`legacy.textbgc` 全局底色事件，以及 `sys.state`／`snapshot.full` 的 `bg` 加法字段。快照只含「清底色＋SETBGIMAGE 烘焙层＋CBG」；文字行、行内 `escapedParts`、`SETIMAGELAYER` 图层不含（由 EWP 语义事件承载）。
+    - **运行期精灵失效（v17.1）**：`sprite.invalidate{texture|all,rev}`，`rev` 为作废水位，失配 rev 回 `sprite.data.fail{code:"expired"}`
+    - **按钮面（v17.2）**：`legacy.spans` 内加法发 `kind:"button"{start,end,x,advance,value[,title]}`（顶层与 div 子级；div 子级另带 `y`／`depth`，`x` 相对内容框）——HTML `<button value>` 的值直达前端
+    - **重绘时序（v17.2）**：`REDRAW 0` 期间的 legacy 行／清除事件在原生重绘点整批放行（阀门 4096 条·16 MB）；`--ewp`／`--ewp-headless` 不再受 `Config.FPS` 节流
     - **零迁移**：旧 ERB 全部输出落 legacy 通道，无需改动脚本；频道宏在无挂钩引擎上为空展开
 
 ---

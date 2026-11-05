@@ -216,6 +216,9 @@
     - **交渉**：`hello` が caps とグリッド基準（cellW/cellH/lineH/font）を通知、フロントエンドは `hello.ok` でビューポートとピクセルモードを返す
     - **バックプレッシャ**：クレジット窓（未 ack フレーム上限）で送信を停止しつつスクリプトは継続。ピクセルストリーム過負荷時はフレームを捨ててブロックしない
     - **実行時スプライトスナップショット（v0.3）**：`sprite.req` → `sprite.data`（PNG）／`sprite.data.fail`、`sprite.set.rev` と `snapshot.full.sprites[].rev` が不変スナップショットを識別。FE が `hello.ok` で `sprite.export` cap を宣言した場合のみ提供され、未宣言なら `sprite.req` は無視される。`sys.title` はタイトルへ戻しスナップショットキャッシュを破棄。`hello.proto=EWP/0.3`（コマンド面は v0.2 と同形）。アニメスプライトは `anim{count,delays}` のフレーム表を伴い（v16.6.11）、`sprite.req` の負 rev（`frame = -rev-1`）でフレーム単位に取得できる。`div.children` の子画像も同形（v16.6.12）。**CBG 合成スナップショット**（v16.6.15）：cap `bg` により `bg.set`／`bg.data`／`bg.fail`／`bg.clear`、FE→VM `bg.req`（rev 指定の再取得）、`legacy.textbgc` グローバル背景色イベント、`sys.state.bg`／`snapshot.full.bg` の加法フィールドを提供。スナップショットは「背景色クリア＋SETBGIMAGE ベイク層＋CBG」のみで、テキスト行・行内 `escapedParts`・`SETIMAGELAYER` 層は含まない（EWP のセマンティックイベントが担う）。
+    - **実行時スプライト失効（v17.1）**：`sprite.invalidate{texture|all,rev}`。`rev` は失効水位で、失効した rev は `sprite.data.fail{code:"expired"}` を返す
+    - **ボタン面（v17.2）**：`legacy.spans` 内の加法で `kind:"button"{start,end,x,advance,value[,title]}` を発行（トップレベルと div 子要素。div 子要素は `y`／`depth` 付き、`x` は内容枠基準）——HTML `<button value>` の値がフロントエンドへ直接届く
+    - **再描画タイミング（v17.2）**：`REDRAW 0` 中の legacy 行／クリアイベントはネイティブ再描画点で一括放出（バルブ 4096 件・16 MB）。`--ewp`／`--ewp-headless` は `Config.FPS` のスロットルを受けない
     - **移行ゼロ**：旧 ERB の出力は全て legacy チャンネルへ流れ、スクリプト改変不要。チャンネルマクロはフック非搭載エンジンでは空展開
 
 ---
