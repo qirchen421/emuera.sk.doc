@@ -200,7 +200,8 @@
     - **SharedBitmapCache**: Global bitmap pool (**256 MB hard byte-budget LRU**, v16.6.14) + ConstImage lightweight shell (records filepath only, does not hold SKBitmap)
     - **AnimSpriteCache**: Animation sprite LRU cache (max 6 + **256 MB frame-byte budget**, v16.6.14), evicts frame data on overflow, re-decodes on re-access
     - **SpriteAnime optimization**: Fixes memory explosion from duplicate decoding of the same file
-    - **Lazy loading index**: CSV preload builds SQLite :memory: index only, image data is 0 bytes, decodes on first render
+    - **Lazy loading index**: CSV preload builds an in-memory dictionary index only (SQLite :memory: replaced by a `Dictionary` in v17.4, row order equivalent to the old `ORDER BY FrameIndex`), image data is 0 bytes, decodes on first render
+    - **Resource pack**: `resources.pak` single-file container that bundles standing art / expressions / variations / backgrounds and image CSVs into one ZIP shipped with the game. A same-named file on disk always wins and the pack only fills gaps. Index mode reads directly via `RandomAccess` (0 I/O for width/height); a missing or corrupt index degrades to `ZipArchive` automatically. `ERATW_FORCE_PAK=1` forces pack lookup
     - **DIV rendering optimization**: Hit-test O(1) positioning + Y-axis pre-filtering
     - **ToolTip anti-occlusion**: Auto-reversal at screen edges
 

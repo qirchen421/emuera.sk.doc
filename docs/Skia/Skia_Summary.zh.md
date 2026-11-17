@@ -200,7 +200,8 @@
     - **SharedBitmapCache**：全局位图池（**256 MB 硬字节预算 LRU**，v16.6.14）+ ConstImage 轻量外壳（仅记录 filepath，不持有 SKBitmap）
     - **AnimSpriteCache**：动画精灵 LRU 缓存（max 6 ＋ **256 MB 帧字节预算**，v16.6.14），超出时 Evict 释放帧数据，再次访问时重新解码
     - **SpriteAnime 优化**：修复同一文件重复解码导致的内存爆炸
-    - **懒加载索引**：CSV 预加载仅建立 SQLite :memory: 索引，图片数据 0 字节，首次渲染时才解码
+    - **懒加载索引**：CSV 预加载仅建立内存字典索引（v17.4 起由 SQLite :memory: 改为 `Dictionary`，行序与旧 `ORDER BY FrameIndex` 等价），图片数据 0 字节，首次渲染时才解码
+    - **资源包**：`resources.pak` 单文件容器，把立绘/表情/差分/背景与图片 CSV 收进一个 ZIP 随包分发；磁盘同名文件优先、包只补缺口；索引态 `RandomAccess` 直读（宽高 0 I/O），索引缺失或损坏自动退化 `ZipArchive`；`ERATW_FORCE_PAK=1` 强制查包
     - **DIV 渲染优化**：命中测试 O(1) 定位 + Y 轴预过滤
     - **ToolTip 防遮挡**：屏幕边缘自动反转
 

@@ -4,6 +4,37 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [17.4.0] — 资源包单文件化（resources.pak）＋ 文件编码探测只读访问（开发构建，未发布）
+
+### 新增
+
+- **`resources.pak` 单文件资源包**：新增 `ResourceStore`，把 `resources/` 下的图片与图片 CSV 收进一个 ZIP 容器随包分发。查找顺序＝**磁盘 → 包**（磁盘同名文件优先，包只补缺口），无包时行为与接入前逐字节一致
+- **两种运行态**：索引态读一次包内 `.rpk-index.bin` 后用 `RandomAccess` 直读（无锁、`ArrayPool` 复用缓冲）；索引缺失或损坏时退化 `ZipArchive`＋全局锁，语义逐条等价。`ERATW_FORCE_PAK=1` 可强制查包
+- **图片层 8 处读取点接入**：位图缓存／动画帧／精灵元数据／`GCREATEFROMFILE` 全部改为「包内字节优先、磁盘路径兜底」；`GetInfo` 直接取索引宽高（0 I/O：200 张 3~4 ms，磁盘态 103~125 ms）
+- **CSV 入包**：CSV 来源改为「磁盘 ∪ 包内」并按整条绝对路径去重（磁盘优先）；包内 CSV 走 `MemoryStream`＋编码探测，⛔ 不直接 UTF-8 解码（CP932 会乱码）
+- **`SpriteMeta` 内存字典化**：内存 SQLite 换 `Dictionary`，行序与旧 `ORDER BY FrameIndex` 逐行等价，磁盘场景装载中位 −46%
+- **Android 端同步接入**（安卓 0.80.0）：图片层 3 文件与四个回退委托改为「字节优先、路径兜底」，启动时在 `PathProvider` 之后注入 `ResourceStore.Configure`
+- 新增 `tests/EncodingHandler.Tests`，覆盖编码、只读文件、I/O 异常、流位置与磁盘／pak 资源装载
+
+### 变更
+
+- `LoadContents` 早退条件改为「目录不存在 **且** 无可用包」——发布包里 `resources/` 可以只剩一份说明
+- `GCREATEFROMFILE` 判存在由 `File.Exists` 换 `ResourceStore.Exists`（磁盘 ∪ 包内，是前者的超集）
+
+### 修复
+
+- 编码探测仅请求读取权限：可读但不可写的资源 CSV 不再因多余的写访问而装载失败
+- 仅当 UTF-8 解码失败才回退 CP932；文件不存在、拒绝访问等 I/O 错误原样上抛，不把装载失败报告为成功
+- 流探测在成功与异常路径都恢复调用方位置；CSV 错误源行回显按实际读取的文件探测编码
+
+### 验证（2026-11-17）
+
+- 桌面：`resources/` 零图片、零 CSV 的目录下能正常进标题，411 个抽样精灵 `NULL=0`／未创建 0；索引态与退化态 411×10 字段 0 差异；索引态全量 3,374 条／572.4 MiB 与 `ZipArchive` 逐条字节相等
+- `Emuera.csproj`／`Emuera.Headless.csproj` 均 0 error；用户对开发仓 17.4 的窗口启动／立绘／背景冒烟回复「测试通过」
+- Android：Core 双 TFM 0 error、APK 0 error；用户真机实测通过
+
+***
+
 ## [17.2.0] — EWP 按钮面与重绘时序（G1／H5）＋ 悬停保活
 
 ### 新增

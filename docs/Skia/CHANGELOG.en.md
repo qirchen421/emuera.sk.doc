@@ -4,6 +4,37 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [17.4.0] — Single-file resource pack (resources.pak) + read-only file encoding detection (dev build, unreleased)
+
+### Added
+
+- **`resources.pak` single-file resource pack**: a new `ResourceStore` packs the images and image CSVs under `resources/` into one ZIP container shipped with the game. Lookup order is **disk → pack** (a same-named file on disk always wins; the pack only fills gaps). With no pack present, behaviour is byte-for-byte identical to before
+- **Two runtime modes**: in index mode the pack's `.rpk-index.bin` is read once at startup, then entries are read directly with `RandomAccess` (lock-free, `ArrayPool`-reused buffers); if the index is missing or corrupt it degrades to `ZipArchive` plus a global lock with item-by-item identical semantics. `ERATW_FORCE_PAK=1` forces pack lookup
+- **Eight image-layer read points wired up**: bitmap cache / animation frames / sprite metadata / `GCREATEFROMFILE` all switch to "pack bytes first, disk path as fallback"; `GetInfo` reads width/height straight from the index (0 I/O: 3~4 ms for 200 images vs 103~125 ms on disk)
+- **CSV in the pack**: CSV sources become "disk ∪ pack", de-duplicated by full absolute path (disk wins); in-pack CSVs are parsed via `MemoryStream` plus encoding detection — ⛔ never plain UTF-8 decoding (CP932 would be garbled)
+- **`SpriteMeta` moved to an in-memory dictionary**: the in-memory SQLite table is replaced by a `Dictionary`; row order matches the old `ORDER BY FrameIndex` line for line, and disk-scenario load time drops 46% at the median
+- **Android port wired up in step** (Android 0.80.0): the three image-layer files and the four fallback delegates switch to "bytes first, path as fallback", and `ResourceStore.Configure` is injected after `PathProvider` at startup
+- New `tests/EncodingHandler.Tests` covering encoding, read-only files, I/O exceptions, stream position, and disk/pak resource loading
+
+### Changed
+
+- `LoadContents` early-return condition is now "directory missing **and** no usable pack" — a release package may keep only a single readme inside `resources/`
+- `GCREATEFROMFILE` existence check moves from `File.Exists` to `ResourceStore.Exists` (disk ∪ pack, a superset of the former)
+
+### Fixed
+
+- Encoding detection now requests read access only: resource CSVs that are readable but not writable no longer fail to load because of a superfluous write request
+- CP932 fallback happens only when UTF-8 decoding fails; missing files, access denials and other I/O errors propagate as-is instead of being reported as a successful load
+- Stream detection restores the caller's position on both the success and the exception path; CSV error-source echoes detect the encoding from the file actually read
+
+### Verification (2026-11-17)
+
+- Desktop: reaches the title screen in a directory with zero images and zero CSVs under `resources/`; 411 sampled sprites show `NULL=0` / 0 not-created; index mode vs degraded mode show 0 differences across 411×10 fields; all 3,374 index entries / 572.4 MiB are byte-identical to `ZipArchive` reads
+- `Emuera.csproj` / `Emuera.Headless.csproj` both 0 error; the user replied "test passed" for the dev-repo 17.4 smoke test (window launch / standing art / background)
+- Android: Core dual-TFM 0 error, APK 0 error; user device test passed
+
+***
+
 ## [17.2.0] — EWP button surface and repaint timing (G1 / H5) + hover keep-alive
 
 ### Added
