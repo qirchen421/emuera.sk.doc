@@ -4,6 +4,23 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [18.0.0] — Constant-table declarations (CONSTTABLE), multi-dimensional `#DIMF`, and declared length for 1D built-in arrays
+
+### Added
+
+- **`CONSTTABLE` declarations for `#DIM` / `#DIMS` / `#DIMF`** (aliases `常数表` / `常数数组`): values and dimension names are read from a same-named file, so no inline initialiser is needed. Supports 1D (`[index, name, value]`) and 2D (`@1` / `@2` at (2,1) and (1,2)); name subscripts do not depend on `USE ERD`
+- **Value-table lookup and merging**: `CSV/<name>.csv` is the main table, `CSV/<name>.erd` and `ERB/**/<name>.ERD` are supplements (main wins; conflicts raise an Lv1 warning). If the main table is missing or does not fit the declared size, the next candidate is used; a same-named `.als` alias file is loaded automatically
+- **`#DIMF` now supports 1–3 dimensions**: plain float variables, `SAVEDATA`, `GLOBAL`, and function-local static/dynamic variables may use 2D/3D
+- **Declaration constraints**: `CONSTTABLE` requires an explicit size, rejects inline initialisers, and is only allowed in ERH; `#DIMF CHARADATA` is rejected
+
+### Fixed
+
+- **Declared length for 1D built-in arrays**: binary saves now write and restore `max(runtime length, VariableSize.CSV declared length)`. After loading a shorter old save, elements inside the declared range (e.g., ITEM:1165) are no longer lost
+
+### Changed
+
+- Invalid indices/values in 2D tables: a main table fails (falling back to the next candidate when available), a supplement warns and skips. Empty cells are treated as defaults (`0` / `0.0` / `""`)
+
 ## [17.4.0] — Single-file resource pack (resources.pak) + read-only file encoding detection (dev build, unreleased)
 
 ### Added

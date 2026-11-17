@@ -4,6 +4,23 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [18.0.0] — 常数表声明（CONSTTABLE）、`#DIMF` 多维与一维内置数组声明长度保底
+
+### 新增
+
+- **`#DIM` / `#DIMS` / `#DIMF` 的 `CONSTTABLE` 声明**（别名 `常数表` / `常数数组`）：值与维度名从同名文件读取，无需内联初始值；支持一维（`[注册数,注册名,值]`）与二维（`@1` / `@2` 放在 (2,1) 与 (1,2)）；名称下标不依赖 `USE ERD`
+- **值表查找与合并**：`CSV/<名称>.csv` 为主表，`CSV/<名称>.erd` 与 `ERB/**/<名称>.ERD` 为补充表（主表优先，冲突给 Lv1 警告）；主表缺失或尺寸不适配时退回下一份候选；同名 `.als` 别名自动加载
+- **`#DIMF` 支持 1–3 维**：普通浮点变量、`SAVEDATA`、`GLOBAL`、函数内静态/动态局部均可使用 2D/3D
+- **声明约束**：`CONSTTABLE` 必须写尺寸、禁止内联初始值、只能写在 ERH；`#DIMF CHARADATA` 显式拒绝
+
+### 修复
+
+- **一维内置数组声明长度保底**：二进制存档的写入长度与读档后的 `SparseArray.Length` 改取 `max(运行时长度, VariableSize.CSV 声明长度)`；读取较短旧档后，声明区间内的元素（如 ITEM:1165）不再从存档丢失
+
+### 变更
+
+- 二维表的非法注册数/值：主表报错（有其他候选则改用下一份），补充表警告并跳过；空单元格按默认值（`0` / `0.0` / `""`）处理
+
 ## [17.4.0] — 资源包单文件化（resources.pak）＋ 文件编码探测只读访问（开发构建，未发布）
 
 ### 新增

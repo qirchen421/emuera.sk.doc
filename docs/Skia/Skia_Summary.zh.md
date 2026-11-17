@@ -252,6 +252,26 @@
     | ![](../assets/images/IconSK.webp) `TOFLOAT` | `string` | `float` | 字符串→浮点；解析失败返回 0.0 |
     | ![](../assets/images/IconSK.webp) `TOINT`（扩展） | `float` | `int` | 浮点→整数，直接截断（非四舍五入） |
 
+### ![](../assets/images/IconSK.webp)常量表（CONSTTABLE）
+!!! summary ""
+
+    在 `#DIM` / `#DIMS` / `#DIMF` 上声明 `CONSTTABLE`（别名 `常数表` / `常数数组`），值与维度名从同名文件读取，无需内联初始值。
+
+    - 一维表：`[注册数, 注册名, 值]`
+    - 二维表：`@1` / `@2` 放在 (2,1) 与 (1,2)，纵向与横向分别给出注册数、注册名与值区
+    - 值表查找：`CSV/<名称>.csv`（主表）→ `CSV/<名称>.erd` → `ERB/**/<名称>.ERD`（补充）；主表缺失或尺寸不适配时退回下一份候选
+    - 名称下标（`数组:名称`）不依赖 `USE ERD`；同名 `.als` 别名自动加载
+    - 声明必须写尺寸、禁止内联初始值、只能写在 ERH；`#DIMF CHARADATA` 显式拒绝
+
+!!! warning "注意"
+
+    二维表的 `@1` / `@2` 必须放在 (2,1) 与 (1,2)；位置不对的表不会被当作二维表。
+
+### ![](../assets/images/IconSK.webp)一维内置数组声明长度保底
+!!! summary ""
+
+    二进制存档的写入长度与读档后的数组长度改取 `max(运行时长度, VariableSize.CSV 声明长度)`；读取较短旧档后，声明区间内的元素（如 ITEM:1165）不再从存档丢失。
+
 ### ![](../assets/images/IconSK.webp)VARIADIC 可变长参数
 !!! summary ""
 

@@ -252,6 +252,26 @@
     | ![](../assets/images/IconSK.webp) `TOFLOAT` | `string` | `float` | String→float; returns 0.0 on parse failure |
     | ![](../assets/images/IconSK.webp) `TOINT` (extended) | `float` | `int` | Float→integer, direct truncation (no rounding) |
 
+### ![](../assets/images/IconSK.webp)Constant Tables (CONSTTABLE)
+!!! summary ""
+
+    Add `CONSTTABLE` (aliases `常数表` / `常数数组`) to `#DIM` / `#DIMS` / `#DIMF` to read values and dimension names from a same-named file; no inline initialiser is needed.
+
+    - 1D table: `[index, name, value]`
+    - 2D table: place `@1` / `@2` at (2,1) and (1,2); the vertical and horizontal axes define indices, names and the value area
+    - Lookup: `CSV/<name>.csv` (main) → `CSV/<name>.erd` → `ERB/**/<name>.ERD` (supplementary); if the main table is missing or does not fit the declared size, the next candidate is used
+    - Name subscripts (`array:name`) do not depend on `USE ERD`; a same-named `.als` alias file is loaded automatically
+    - Declarations require an explicit size, reject inline initialisers, and are only allowed in ERH; `#DIMF CHARADATA` is rejected
+
+!!! warning "Note"
+
+    `@1` / `@2` must be placed at (2,1) and (1,2); a table with markers elsewhere is not treated as a 2D table.
+
+### ![](../assets/images/IconSK.webp)Declared Length for 1D Built-in Arrays
+!!! summary ""
+
+    Binary saves now write and restore `max(runtime length, VariableSize.CSV declared length)`. After loading a shorter old save, elements inside the declared range (e.g., ITEM:1165) are no longer lost from the save.
+
 ### ![](../assets/images/IconSK.webp)VARIADIC Variable-Length Arguments
 !!! summary ""
 

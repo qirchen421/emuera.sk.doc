@@ -252,6 +252,26 @@
     | ![](../assets/images/IconSK.webp) `TOFLOAT` | `string` | `float` | 文字列→浮動小数点；解析失敗時は0.0を返す |
     | ![](../assets/images/IconSK.webp) `TOINT`（拡張） | `float` | `int` | 浮動小数点→整数、直接切り捨て（丸めなし） |
 
+### ![](../assets/images/IconSK.webp)定数表（CONSTTABLE）
+!!! summary ""
+
+    `#DIM` / `#DIMS` / `#DIMF` に `CONSTTABLE`（別名 `常数表` / `常数数组`）を付けると、値と次元名を同名ファイルから読み込む。インライン初期値は不要。
+
+    - 1 次元表：`[登録番号, 登録名, 値]`
+    - 2 次元表：`@1` / `@2` を (2,1) と (1,2) に置き、縦横の登録番号・登録名と値域を決める
+    - 値表の探索：`CSV/<名称>.csv`（主表）→ `CSV/<名称>.erd` → `ERB/**/<名称>.ERD`（補助）。主表が欠落・寸法不一致なら次の候補へ
+    - 名称添字（`配列:名前`）は `USE ERD` に依存しない。同名 `.als` の別名も自動読込
+    - 宣言はサイズ必須・インライン初期値禁止・ERH のみ。`#DIMF CHARADATA` は拒否
+
+!!! warning "注意"
+
+    2 次元表の `@1` / `@2` は必ず (2,1) と (1,2) に置く。位置が違う表は 2 次元表として扱われない。
+
+### ![](../assets/images/IconSK.webp)1 次元組み込み配列の宣言長保証
+!!! summary ""
+
+    バイナリセーブの書き込み長と読み込み後の配列長を `max(実行時長, VariableSize.CSV 宣言長)` に変更。短い旧セーブを読んだ後も、宣言範囲内の要素（例：ITEM:1165）がセーブから欠落しない。
+
 ### ![](../assets/images/IconSK.webp)VARIADIC 可変長引数
 !!! summary ""
 
