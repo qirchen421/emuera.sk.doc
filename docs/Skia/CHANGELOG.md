@@ -4,6 +4,18 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [18.0.1] — `DUMPRAND` の状態書き戻し修正（SparseArray のコピーで新規セーブの乱数が 0 固定）／`UseNewRandom` の既定値を `true` に変更
+
+### 修正
+
+- **`DUMPRAND` が `RANDDATA` を書き戻すように修正**：`SparseArray<T>.ToArray()` は新しい配列を返すため、`MTRandom.GetRand()` の結果がコピーにしか入らず `RANDDATA` は変化していなかった。`DumpRanddata()` の末尾で `RANDDATA.FromArray(state)` を呼び、`DUMPRAND` → `INITRAND` のセーブ／復元を復旧
+- **新規セーブの乱数 0 固定を解消**：`RANDDATA` が全 0 の新規セーブで `DUMPRAND` 後に `INITRAND` すると、全 0 状態が `MTRandom` に入り `RAND` が常に 0 になっていた。`DUMPRAND` が実際の状態を保存することで、乱数分岐を含む `WHILE` の無限ループを回避
+
+### 変更
+
+- **`UseNewRandom` の既定値を `true` に変更**：`setting.json` が無い、または `UseNewRandom` が未記載の場合、新しい高速乱数アルゴリズムを使用。明示的に `false` を書いた場合は従来どおり `MTRandom` を使用
+- **バージョン署名**: `Skiav18.0` → `Skiav18.0.1`
+
 ## [18.0.0] — 定数表宣言（CONSTTABLE）、`#DIMF` 多次元、1 次元組み込み配列の宣言長保証
 
 ### 追加

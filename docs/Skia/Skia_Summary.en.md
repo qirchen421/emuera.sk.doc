@@ -647,6 +647,7 @@
     - Original version: When `UseNewRandom=true`, `INITRAND`/`DUMPRAND` output a warning and skip
     - Skia version: Directly calls `InitRanddata()`/`DumpRanddata()`, does not affect `GetNextRand`
     - Legacy scripts using `DUMPRAND`/`RANDOMIZE`/`INITRAND` save hacks continue to work
+    - **As of Skiav18.0.1**: `DUMPRAND` writes the state back to `RANDDATA`, so `DUMPRAND` → `INITRAND` save/restore works again. `UseNewRandom` now defaults to `true` (the new random is used even when `setting.json` is absent)
 
 ### ![](../assets/images/IconSK.webp)`SETANIMETIMER` Command Conversion & `GETANIMETIMER` Addition
 !!! summary ""

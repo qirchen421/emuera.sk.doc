@@ -647,6 +647,7 @@
     - 原版では `UseNewRandom=true` の場合、`INITRAND`/`DUMPRAND` は警告を出力してスキップ
     - Skia版では直接 `InitRanddata()`/`DumpRanddata()` を呼び出し、`GetNextRand` に影響しない
     - 旧スクリプトの `DUMPRAND`/`RANDOMIZE`/`INITRAND` を用いたセーブハックが引き続き利用可能
+    - **Skiav18.0.1 以降**：`DUMPRAND` が `RANDDATA` へ状態を書き戻すため、`DUMPRAND` → `INITRAND` のセーブ／復元が再び機能する。`UseNewRandom` の既定値は `true`（`setting.json` 欠落時も新乱数を使用）
 
 ### ![](../assets/images/IconSK.webp)`SETANIMETIMER`の命令化・`GETANIMETIMER`の追加
 !!! summary ""

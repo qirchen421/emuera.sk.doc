@@ -635,6 +635,7 @@
     - 原版中 `UseNewRandom=true` 时，`INITRAND`/`DUMPRAND` 输出警告并跳过
     - Skia 版直接调用 `InitRanddata()`/`DumpRanddata()`，不影响 `GetNextRand`
     - 旧脚本中使用 `DUMPRAND`/`RANDOMIZE`/`INITRAND` 的存档 hack 可继续使用
+    - **Skiav18.0.1 起**：`DUMPRAND` 会把状态写回 `RANDDATA`，`DUMPRAND` → `INITRAND` 的存档/恢复重新生效。`UseNewRandom` 默认改为 `true`（缺少 `setting.json` 时也使用新随机数）
 
 ### ![](../assets/images/IconSK.webp)`SETANIMETIMER` 的命令化·`GETANIMETIMER` 的新增
 !!! summary ""

@@ -4,6 +4,18 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [18.0.1] — Fix `DUMPRAND` state write-back (SparseArray copy left new saves with RAND always 0); change `UseNewRandom` default to `true`
+
+### Fixed
+
+- **`DUMPRAND` now writes back to `RANDDATA`**: `SparseArray<T>.ToArray()` returns a new array, so `MTRandom.GetRand()` only updated the copy and `RANDDATA` never changed. `DumpRanddata()` now calls `RANDDATA.FromArray(state)`, restoring `DUMPRAND` → `INITRAND` save/restore semantics
+- **New saves no longer get stuck at RAND 0**: when `RANDDATA` is all zeros in a new save, `DUMPRAND` followed by `INITRAND` loaded that all-zero state into `MTRandom`, making `RAND` always 0 and allowing `WHILE` loops that depend on random branches to spin forever. `DUMPRAND` now saves the real state
+
+### Changed
+
+- **`UseNewRandom` now defaults to `true`**: when `setting.json` is missing or has no `UseNewRandom` field, the new fast random algorithm is used. An explicit `false` still selects `MTRandom`
+- **Version signature**: `Skiav18.0` → `Skiav18.0.1`
+
 ## [18.0.0] — Constant-table declarations (CONSTTABLE), multi-dimensional `#DIMF`, and declared length for 1D built-in arrays
 
 ### Added

@@ -4,6 +4,18 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [18.0.1] — 修复 `DUMPRAND` 状态回写（SparseArray 副本导致新档随机数恒 0）；`UseNewRandom` 默认改为 `true`
+
+### 修复
+
+- **`DUMPRAND` 回写 `RANDDATA`**：`SparseArray<T>.ToArray()` 返回新建数组，`MTRandom.GetRand()` 只写入副本，`RANDDATA` 实际不变。`DumpRanddata()` 末尾补 `RANDDATA.FromArray(state)`，恢复 `DUMPRAND → INITRAND` 的存档/恢复语义
+- **新档随机数恒 0 的问题消除**：新档 `RANDDATA` 全 0 时，`DUMPRAND` 后再 `INITRAND` 会把全 0 状态灌入 `MTRandom`，导致 `RAND` 恒 0，依赖随机分支的 `WHILE` 可无限循环。`DUMPRAND` 现在保存真实状态
+
+### 变更
+
+- **`UseNewRandom` 默认改为 `true`**：`setting.json` 缺失或未写 `UseNewRandom` 时使用新版高速随机算法；显式写 `false` 仍使用 `MTRandom`
+- **版本签名**：`Skiav18.0` → `Skiav18.0.1`
+
 ## [18.0.0] — 常数表声明（CONSTTABLE）、`#DIMF` 多维与一维内置数组声明长度保底
 
 ### 新增
