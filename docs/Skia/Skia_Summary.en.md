@@ -313,13 +313,13 @@
 ### ![](../assets/images/IconSK.webp)ExecutionContext Stack-based Function Context { #executioncontext }
 !!! summary ""
 
-    Creates an independent `ExecutionContext` for each function call, fixing LOCAL/ARG variable recursive overwrite pollution.
+    Creates an independent `ExecutionContext` for each function call, fixing recursive overwrite pollution of ARG-family variables.
 
-    - Upstream (emuera.em) managed ARG/LOCAL through a `VariableLocal` dictionary keyed by function name (subKey). Different functions had independent arrays, but when the same function was called recursively, the subKey was identical, so all levels shared the same array and overwrote each other
-    - Skia version uses an `ExecutionContext` stack, where each call has independent `LocalIntegers`/`LocalStrings`/`ArgIntegers`/`ArgStrings` arrays
+    - Upstream (emuera.em) managed ARG/LOCAL through a `VariableLocal` dictionary keyed by function name (subKey). Different functions had independent arrays. LOCAL is a static built-in private variable, so sharing its array across calls to the same function (including recursion) is its intended static semantics; ARG is dynamic, yet recursive calls of the same function shared the same subKey array and overwrote each other
+    - The Skia version uses an `ExecutionContext` stack so each call gets independent `ArgIntegers`/`ArgStrings`/`ArgFloats` arrays; `LOCAL/LOCALS/LOCALF` use the token-owned persistent array and are retained across calls to the same function (fixed in Skiav18.0.2)
     - PushContext in `IntoFunction()`, PopContext + Dispose in `Return()`
-    - In addition to `#DIM DYNAMIC` variable ScopeIn/ScopeOut management, ExecutionContext provides an additional isolation layer
-    - **Key distinction**: `DYNAMIC` only protects `#DIM`-declared private variables, not built-in variables like ARG/LOCAL. In the original engine, even with `#DIM DYNAMIC`, ARG:0 is still overwritten during recursion. ExecutionContext fundamentally resolves this issue. See [Variable Declaration Tutorial — Original Engine ARG Recursion Trap](../tutorial/variable-declaration.en.md#arg)
+    - In addition to `#DIM DYNAMIC` variable ScopeIn/ScopeOut management, ExecutionContext provides an extra isolation layer for ARG-family variables
+    - **Key distinction**: `DYNAMIC` only protects `#DIM`-declared private variables, not built-in variables like ARG. In the original engine, even with `#DIM DYNAMIC`, ARG:0 is still overwritten during recursion. The Skia version's ExecutionContext fundamentally resolves this ARG recursion issue; LOCAL keeps its static semantics (retained per function label across calls). See [Variable Declaration Tutorial — Original Engine ARG Recursion Trap](../tutorial/variable-declaration.en.md#arg)
 
 ### ![](../assets/images/IconSK.webp)SparseArray\<T> Sparse Array Storage
 !!! summary ""

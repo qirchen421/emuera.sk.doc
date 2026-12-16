@@ -220,9 +220,9 @@ RETURN
     RETURN
     ```
 
-    **根因**：原版引擎通过 `VariableLocal` 字典按函数名（subKey）管理 LOCAL/ARG，不同函数拥有独立的数组，但**同一函数递归时 subKey 相同，所有层级共享同一份 ARG/LOCAL 数组**。`DYNAMIC` 只解决了 `#DIM` 声明的私有变量，**不保护 ARG/LOCAL 等内置变量**。
+    **根因**：原版引擎通过 `VariableLocal` 字典按函数名（subKey）管理 LOCAL/ARG，不同函数拥有独立的数组。LOCAL 是静态内置私有变量，同一函数跨调用（含递归）共享同一数组属其静态语义；ARG 是动态内置私有变量，但同一函数递归时 subKey 相同，各层共享同一份 ARG 数组，导致内层调用覆写外层 ARG。`DYNAMIC` 只解决了 `#DIM` 声明的私有变量，**不保护 ARG 等内置变量**。
 
-    **Skia 版修复**：引入 `ExecutionContext` 栈，每次函数调用拥有独立的 `ArgIntegers`/`ArgStrings`/`LocalIntegers`/`LocalStrings` 数组，从根本上解决了递归时 ARG/LOCAL 的覆写问题。详见 [Skia 版规格变更 — ExecutionContext 栈式函数上下文](../Skia/Skia_Summary.zh.md#executioncontext)。
+    **Skia 版修复**：引入 `ExecutionContext` 栈，每次函数调用拥有独立的 `ArgIntegers`/`ArgStrings`/`ArgFloats` 数组，解决了递归时 ARG 的覆写问题；LOCAL 系仍按静态语义使用 token 固有持久数组跨调用保留（Skiav18.0.2 修正）。详见 [Skia 版规格变更 — ExecutionContext 栈式函数上下文](../Skia/Skia_Summary.zh.md#executioncontext)。
 
     | 引擎 | ARG:0 递归行为 | L_SUM (DYNAMIC) 递归行为 |
     |------|---------------|------------------------|

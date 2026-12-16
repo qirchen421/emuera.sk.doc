@@ -4,6 +4,13 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [18.0.2] — 修复内置私有变量 `LOCAL` 静态语义（ExecutionContext 误按调用清零）；`ARG` 保持动态
+
+### 修复
+
+- **`LOCAL` 族恢复跨调用保留**：`LOCAL/LOCALS/LOCALF` 是静态内置私有变量，按函数标签各自持有存储，跨同函数调用不重置。`ExecutionContext` 引入后 `GetArrayLocal()` 一律路由到 `CurrentContext` 的每调用新数组，导致 `LOCAL` 被清零；现改为使用 token 自有持久数组 `FallbackArray()`
+- **`ARG` 族保持动态**：`ARG/ARGS/ARGF` 仍由 `IntoFunction` 每次调用绑定实参或默认值，继续走 `ExecutionContext` 的每调用独立数组，保持动态语义与递归隔离
+
 ## [18.0.1] — 修复 `DUMPRAND` 状态回写（SparseArray 副本导致新档随机数恒 0）；`UseNewRandom` 默认改为 `true`
 
 ### 修复

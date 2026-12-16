@@ -313,13 +313,13 @@
 ### ![](../assets/images/IconSK.webp)ExecutionContext スタック式関数コンテキスト { #executioncontext }
 !!! summary ""
 
-    各関数呼び出しで独立した `ExecutionContext` を作成し、LOCAL/ARG 系変数の再帰上書き汚染を修正。
+    各関数呼び出しで独立した `ExecutionContext` を作成し、ARG 系変数の再帰上書き汚染を修正。
 
-    - 上游（emuera.em）では `VariableLocal` 辞書で関数名（subKey）ごとに ARG/LOCAL を管理しており、異なる関数は独立した配列を持つが、同じ関数の再帰呼び出し時は subKey が同じため、すべてのレベルが同じ配列を共有し互相上書きされる問題があった
-    - Skia版では `ExecutionContext` スタックにより、各呼び出しが独立した `LocalIntegers`/`LocalStrings`/`ArgIntegers`/`ArgStrings` 配列を持つ
+    - 上游（emuera.em）では `VariableLocal` 辞書で関数名（subKey）ごとに ARG/LOCAL を管理しており、異なる関数は独立した配列を持つ。LOCAL は静的組み込み私有変数として同一関数の呼び出しを跨いで共有されるが、ARG は動的組み込み私有変数でありながら、同じ関数の再帰呼び出し時は subKey が同じため各レベルが同じ配列を共有し上書きされる問題があった
+    - Skia版では `ExecutionContext` スタックにより、`ARG` 系が呼び出しごとに独立した `ArgIntegers`/`ArgStrings`/`ArgFloats` 配列を持つ。`LOCAL/LOCALS/LOCALF` はトークン固有の永続配列を使い、同一関数の呼び出しを跨いで保持される（Skiav18.0.2 で修正）
     - `IntoFunction()` で PushContext、`Return()` で PopContext + Dispose
-    - `#DIM DYNAMIC` 変数の ScopeIn/ScopeOut 管理に加えて、ExecutionContext が追加の隔離層を提供
-    - **重要な違い**：`DYNAMIC` は `#DIM` で宣言されたプライベート変数のみを保護し、ARG/LOCAL などの組み込み変数は保護しない。オリジナルエンジンでは `#DIM DYNAMIC` を使用しても、再帰時に ARG:0 は上書きされる。ExecutionContext はこの問題を根本的に解決する。詳細は [変数宣言チュートリアル — オリジナルエンジンのARG再帰トラップ](../tutorial/variable-declaration.md#arg)
+    - `#DIM DYNAMIC` 変数の ScopeIn/ScopeOut 管理に加えて、ExecutionContext が ARG 系の追加隔離層を提供
+    - **重要な違い**：`DYNAMIC` は `#DIM` で宣言されたプライベート変数のみを保護し、ARG などの組み込み変数は保護しない。オリジナルエンジンでは `#DIM DYNAMIC` を使用しても、再帰時に ARG:0 は上書きされる。Skia版の ExecutionContext はこの ARG 再帰問題を根本的に解決する。LOCAL 系は静的セマンティクス（関数ラベルごとに跨呼び出し保持）を維持する。詳細は [変数宣言チュートリアル — オリジナルエンジンのARG再帰トラップ](../tutorial/variable-declaration.md#arg)
 
 ### ![](../assets/images/IconSK.webp)SparseArray\<T> 疎配列ストレージ
 !!! summary ""

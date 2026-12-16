@@ -4,6 +4,13 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [18.0.2] — 組み込み私有変数 `LOCAL` の静的セマンティクス修正（ExecutionContext による誤クリア）／`ARG` は動的を維持
+
+### 修正
+
+- **`LOCAL` 系が呼び出しを跨いで保持されるよう修正**：`LOCAL/LOCALS/LOCALF` は静的組み込み私有変数で、関数ラベルごとにトークン固有の配列を保持し、同一関数の呼び出しを跨いでリセットされない。`ExecutionContext` 導入後、`GetArrayLocal()` がすべて `CurrentContext` の配列を参照していたため毎回クリアされていた。`LOCAL/LOCALS/LOCALF` は token 固有の永続配列 `FallbackArray()` を使うよう修正
+- **`ARG` 系は動的を維持**：`ARG/ARGS/ARGF` は `IntoFunction` が呼び出しごとに実引数／既定値を書き込み、`ExecutionContext` の呼び出し単位配列を継続使用（再帰呼び出しの隔離を維持）
+
 ## [18.0.1] — `DUMPRAND` の状態書き戻し修正（SparseArray のコピーで新規セーブの乱数が 0 固定）／`UseNewRandom` の既定値を `true` に変更
 
 ### 修正

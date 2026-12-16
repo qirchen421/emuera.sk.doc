@@ -219,9 +219,9 @@ RETURN
     RETURN
     ```
 
-    **根本原因**：オリジナルエンジンは `VariableLocal` 辞書で関数名（subKey）ごとに LOCAL/ARG を管理しており、異なる関数は独立した配列を持つが、**同じ関数の再帰呼び出し時は subKey が同じため、すべてのレベルが同じ ARG/LOCAL 配列を共有する**。`DYNAMIC` は `#DIM` で宣言されたプライベート変数の問題のみを解決し、**ARG/LOCAL などの組み込み変数は保護しない**。
+    **根本原因**：オリジナルエンジンは `VariableLocal` 辞書で関数名（subKey）ごとに LOCAL/ARG を管理しており、異なる関数は独立した配列を持つ。LOCAL は静的組み込み私有変数であり、同一関数の呼び出しを跨いで（再帰を含めて）配列を共有するのは静的セマンティクスとして正しい。一方 ARG は動的組み込み私有変数だが、同じ関数の再帰呼び出し時は subKey が同じため、すべてのレベルが同じ ARG 配列を共有し、内側の呼び出しが外側の ARG を上書きしていた。`DYNAMIC` は `#DIM` で宣言されたプライベート変数の問題のみを解決し、**ARG などの組み込み変数は保護しない**。
 
-    **Skia版の修正**：`ExecutionContext` スタックを導入し、各関数呼び出しが独立した `ArgIntegers`/`ArgStrings`/`LocalIntegers`/`LocalStrings` 配列を持つことで、再帰時の ARG/LOCAL 上書き問題を根本的に解決。詳細は [Skia版仕様変更 — ExecutionContext スタック式関数コンテキスト](../Skia/Skia_Summary.md#executioncontext) を参照。
+    **Skia版の修正**：`ExecutionContext` スタックを導入し、各関数呼び出しが独立した `ArgIntegers`/`ArgStrings`/`ArgFloats` 配列を持つことで、再帰時の ARG 上書き問題を解決。LOCAL 系はトークン固有の永続配列を使い、静的セマンティクス（関数ラベルごとに呼び出しを跨いで保持）を維持する（Skiav18.0.2 で修正）。詳細は [Skia版仕様変更 — ExecutionContext スタック式関数コンテキスト](../Skia/Skia_Summary.md#executioncontext) を参照。
 
     | エンジン | ARG:0 再帰時の動作 | L_SUM (DYNAMIC) 再帰時の動作 |
     |---------|-------------------|---------------------------|

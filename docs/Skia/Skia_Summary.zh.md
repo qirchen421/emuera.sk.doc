@@ -313,13 +313,13 @@
 ### ![](../assets/images/IconSK.webp)ExecutionContext 栈式函数上下文 { #executioncontext }
 !!! summary ""
 
-    每次函数调用创建独立的 `ExecutionContext`，修复 LOCAL/ARG 系变量递归覆写污染。
+    每次函数调用创建独立的 `ExecutionContext`，修复 ARG 系变量递归覆写污染。
 
-    - 上游（emuera.em）通过 `VariableLocal` 字典按函数名（subKey）存储 ARG/LOCAL，不同函数拥有独立数组，但同一函数递归时 subKey 相同，所有层级共享同一份数组导致互相覆写
-    - Skia 版通过 `ExecutionContext` 栈，每次调用拥有独立的 `LocalIntegers`/`LocalStrings`/`ArgIntegers`/`ArgStrings` 数组
+    - 上游（emuera.em）通过 `VariableLocal` 字典按函数名（subKey）存储 ARG/LOCAL，不同函数拥有独立数组。LOCAL 是静态内置私有变量，同函数跨调用（含递归）共享数组属于其静态语义；ARG 是动态内置私有变量，但同一函数递归时 subKey 相同，各层共享同一份 ARG 数组导致互相覆写
+    - Skia 版通过 `ExecutionContext` 栈，让 `ARG` 系每次调用拥有独立的 `ArgIntegers`/`ArgStrings`/`ArgFloats` 数组；`LOCAL/LOCALS/LOCALF` 使用 token 自有的持久数组，跨同函数调用保留（Skiav18.0.2 修正）
     - `IntoFunction()` 时 PushContext，`Return()` 时 PopContext + Dispose
-    - 在 `#DIM DYNAMIC` 变量的 ScopeIn/ScopeOut 管理之外，ExecutionContext 提供额外的隔离层
-    - **关键区别**：`DYNAMIC` 只保护 `#DIM` 声明的私有变量，不保护 ARG/LOCAL 等内置变量。原版引擎中即使使用 `#DIM DYNAMIC`，递归时 ARG:0 仍会被覆盖。ExecutionContext 从根本上解决了此问题。详见 [变量声明教程 — 原版引擎的 ARG 递归陷阱](../tutorial/variable-declaration.zh.md#arg)
+    - 在 `#DIM DYNAMIC` 变量的 ScopeIn/ScopeOut 管理之外，ExecutionContext 为 ARG 系提供额外隔离层
+    - **关键区别**：`DYNAMIC` 只保护 `#DIM` 声明的私有变量，不保护 ARG 等内置变量。原版引擎中即使使用 `#DIM DYNAMIC`，递归时 ARG:0 仍会被覆盖。Skia 版通过 ExecutionContext 从根本上解决了 ARG 递归覆写问题；LOCAL 系保持静态语义（按函数标签跨调用保留）。详见 [变量声明教程 — 原版引擎的 ARG 递归陷阱](../tutorial/variable-declaration.zh.md#arg)
 
 ### ![](../assets/images/IconSK.webp)SparseArray\<T> 稀疏数组存储
 !!! summary ""

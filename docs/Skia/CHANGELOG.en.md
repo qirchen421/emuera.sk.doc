@@ -4,6 +4,13 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [18.0.2] — Fix static semantics of built-in private variable `LOCAL` (wrongly cleared per call by ExecutionContext); keep `ARG` dynamic
+
+### Fixed
+
+- **`LOCAL` family is retained across calls again**: `LOCAL/LOCALS/LOCALF` are static built-in private variables, stored per function label and not reset between calls to the same function. After `ExecutionContext` was introduced, `GetArrayLocal()` routed everything to `CurrentContext`'s per-call arrays, clearing `LOCAL` every call; it now uses the token-owned persistent `FallbackArray()`
+- **`ARG` family stays dynamic**: `ARG/ARGS/ARGF` are still bound by `IntoFunction` with arguments or defaults on every call, and continue to use `ExecutionContext`'s per-call arrays (preserving dynamic semantics and recursion isolation)
+
 ## [18.0.1] — Fix `DUMPRAND` state write-back (SparseArray copy left new saves with RAND always 0); change `UseNewRandom` default to `true`
 
 ### Fixed

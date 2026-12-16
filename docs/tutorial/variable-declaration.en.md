@@ -220,9 +220,9 @@ RETURN
     RETURN
     ```
 
-    **Root cause**: The original engine manages LOCAL/ARG through a `VariableLocal` dictionary keyed by function name (subKey). Different functions have independent arrays, but **when the same function is called recursively, the subKey is identical, so all levels share the same ARG/LOCAL array**. `DYNAMIC` only solves the problem for `#DIM`-declared private variables — **it does not protect built-in variables like ARG/LOCAL**.
+    **Root cause**: The original engine manages LOCAL/ARG through a `VariableLocal` dictionary keyed by function name (subKey). Different functions have independent arrays. LOCAL is a static built-in private variable, so sharing its array across calls to the same function (including recursion) is its intended static semantics; ARG is a dynamic built-in private variable, but **when the same function is called recursively, the subKey is identical, so all levels share the same ARG array and inner calls overwrite the outer ARG**. `DYNAMIC` only solves the problem for `#DIM`-declared private variables — **it does not protect built-in variables like ARG**.
 
-    **Skia version fix**: Introduces an `ExecutionContext` stack, where each function call has independent `ArgIntegers`/`ArgStrings`/`LocalIntegers`/`LocalStrings` arrays, fundamentally resolving the ARG/LOCAL overwrite problem during recursion. See [Skia Version Specification Changes — ExecutionContext Stack-based Function Context](../Skia/Skia_Summary.en.md#executioncontext).
+    **Skia version fix**: Introduces an `ExecutionContext` stack, where each function call has independent `ArgIntegers`/`ArgStrings`/`ArgFloats` arrays, resolving the ARG overwrite problem during recursion. LOCAL-family variables keep their static semantics with the token-owned persistent array (retained per function label across calls; fixed in Skiav18.0.2). See [Skia Version Specification Changes — ExecutionContext Stack-based Function Context](../Skia/Skia_Summary.en.md#executioncontext).
 
     | Engine | ARG:0 Recursion Behavior | L_SUM (DYNAMIC) Recursion Behavior |
     |--------|-------------------------|-----------------------------------|
