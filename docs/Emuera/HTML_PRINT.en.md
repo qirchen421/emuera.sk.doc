@@ -172,7 +172,7 @@ A feature added in EM+EE. `<clearbutton>` makes the enclosed portion's button st
 - If the `notooltip` attribute is `true`, the button's `title` attribute is also invalidated.
 
 ### `div`
-A feature added in EM+EE. Content enclosed by `<div>` can be displayed in a specified area. `<div>` does not support nested structures. It can be used with other tags.
+A feature added in EM+EE. Content enclosed by `<div>` can be displayed in a specified area. `<div>` does not support nested structures. It can be used with other tags. The Skia variant also supports the self-closing empty sub-area form `<div width='200px' ... />`, which needs no `</div>`; `width` is still a required attribute.
 
 - `width` attribute: The width of the sub-area. Can be specified in `px` or as a percentage of the font size, like `<img>` and `<shape>` tags.
 - `height` attribute: The height of the sub-area. Can be specified in `px` or as a percentage of the font size, like `<img>` and `<shape>` tags.
@@ -207,7 +207,7 @@ A feature added in EM+EE. Content enclosed by `<div>` can be displayed in a spec
 ### Character References
 
 When a word is enclosed by `&` and `;`, it is processed as a character reference.  
-Supported character references are `&amp;`, `&gt;`, `&lt;`, `&quot;`, `&apos;`, and `&#nn;`, `&#xnn;`.
+Supported character references are `&amp;`, `&gt;`, `&lt;`, `&quot;`, `&apos;`, `&nbsp;`, and `&#nn;`, `&#xnn;`. `&nbsp;` expands to an ordinary half-width space (U+0020), not a non-breaking space.
 
 ### Comments
 

@@ -234,11 +234,17 @@ The `cm` attribute specifies a 5×5 two-dimensional integer array variable name 
 
 `<div>` does not support nesting. Can be combined with other tags.
 
+The Skia variant supports the empty sub-area form `<div width='200px' ... />`, which needs no `</div>` closing tag; `width` is still a required attribute.
+
 !!! warning "Required attributes"
 
     `width` is a **required attribute**. Omitting it triggers a runtime error. Only integers or `Npx` format accepted (`"auto"` is not valid).
 
     `height` is optional. When omitted, it is auto-calculated from content lines + padding/border (`lineCount × lineHeight + paddingTop/Bottom + borderTop/Bottom`).
+
+!!! warning "align is ignored"
+
+    The `align` attribute on `<div>` is accepted in the Skia variant (only `'left'` / `'center'` / `'right'`) but **silently ignored**: no error is raised and layout geometry is unaffected. Any other value causes an "attribute cannot be parsed" error. For text alignment, use `<p align='...'>` inside the `<div>`.
 
 #### Layout Attributes
 
@@ -310,7 +316,7 @@ The `cm` attribute specifies a 5×5 two-dimensional integer array variable name 
 
 ### Character References
 
-Supports `&amp;` `&gt;` `&lt;` `&quot;` `&apos;` `&#nn;` `&#xnn;`.
+Supports `&amp;` `&gt;` `&lt;` `&quot;` `&apos;` `&nbsp;` `&#nn;` `&#xnn;`. `&nbsp;` expands to an ordinary half-width space (U+0020), not a non-breaking space.
 
 ### Comments
 
@@ -353,6 +359,7 @@ Text enclosed in `<!-- comment -->` is ignored during HTML parsing.
 | `border` | — | ✅ | ✅ | ✅ |
 | `bcolor` | — | ✅ | ✅ | ✅ |
 | `radius` | — | ✅ | — | ✅ |
+| `align` | — | — | — | ✅ (accepted and ignored) |
 
 ### `<div>` display Value Support
 

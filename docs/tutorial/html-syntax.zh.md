@@ -234,15 +234,17 @@ INPUTS
 
 `<div>` 不支持嵌套结构。可与其他标签组合使用。
 
+Skia 变体支持 `<div width='200px' ... />` 的空子区域写法，无需 `</div>` 闭合；此时 `width` 仍为必需属性。
+
 !!! warning "必需属性"
 
     `width` 为**必需属性**，省略会触发运行时错误。仅接受整数或 `Npx` 格式（`"auto"` 不合法）。
 
     `height` 为可选属性。省略时自动从内容行数 + padding/border 计算高度（`行数 × 行高 + padding上下 + border上下`）。
 
-!!! warning "不支持 align"
+!!! warning "align 被忽略"
 
-    `<div>` **不支持** `align` 属性。文本对齐需在 `<div>` 内部使用 `<p align='center'>内容</p>` 实现。
+    `<div>` 的 `align` 属性在 Skia 变体中会被接受（仅限 `'left'` / `'center'` / `'right'`）但**静默忽略**：不报错，也不影响几何布局。其它取值会报属性无法解析错误。文本对齐需在 `<div>` 内部使用 `<p align='center'>内容</p>` 实现。
 
 #### 布局属性
 
@@ -314,7 +316,7 @@ INPUTS
 
 ### 字符引用
 
-支持 `&amp;` `&gt;` `&lt;` `&quot;` `&apos;` `&#nn;` `&#xnn;`。
+支持 `&amp;` `&gt;` `&lt;` `&quot;` `&apos;` `&nbsp;` `&#nn;` `&#xnn;`。其中 `&nbsp;` 展开为普通半角空格 U+0020（不是不换行空格）。
 
 ### 注释
 
@@ -333,6 +335,7 @@ Emuera 的 HTML 解析器**严格要求**所有非自闭合标签必须正确闭
 | `<br>` | 换行 |
 | `<img>` | 内联图像 |
 | `<shape>` | 图形绘制 |
+| `<div ... />` | 空子区域（Skia 变体） |
 
 ### 必须闭合的标签
 
@@ -342,7 +345,7 @@ Emuera 的 HTML 解析器**严格要求**所有非自闭合标签必须正确闭
 | `<p>` | `</p>`（可省略，但建议显式闭合） |
 | `<b>` / `<i>` / `<u>` / `<s>` | 对应的 `</b>` / `</i>` / `</u>` / `</s>` |
 | `<button>` / `<nonbutton>` | `</button>` / `</nonbutton>` |
-| `<div>` | `</div>` |
+| `<div>` | `</div>`（或自闭合 `<div ... />`，Skia 变体） |
 | `<nobr>` | `</nobr>` |
 
 ### 嵌套规则
@@ -459,6 +462,7 @@ Emuera 提供以下 HTML 处理内置函数，用于在 ERB 脚本中操作 HTML
 | `border` | — | ✅ | ✅ | ✅ |
 | `bcolor` | — | ✅ | ✅ | ✅ |
 | `radius` | — | ✅ | — | ✅ |
+| `align` | — | — | — | ✅（接受并忽略） |
 
 ### `<div>` display 值对应表
 
