@@ -4,6 +4,20 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [19.0.0] — Dual-delimiter FORM generalization (`{}` and `%…%` both expand any expression; `{}` first standard, `%…%` fallback); fix `<b>`/`<i>` styles not applying
+
+### Added
+
+- **FORM interpolation `{}` / `%…%` generalization (FRM-1)**: both delimiters now accept any expression and dispatch the formatter by the expression's static type — `String` → `formatPercent` (with `LangManager.GetStrlenLang` full-width alignment), `Integer` / `Float` → `formatCurlyBrace` (numeric `ToString()`; Float uses the default `double.ToString()`). `{string}`, `%number%`, `{"literal"}`, `%123%`, `{cond ? "yes" # "no"}` are all valid (the expression ternary separator is `? #`, not `? :`); normal expansion (including width and `LEFT` alignment) is equivalent, differing only in the empty-expression error text (`EmptyBrace` / `EmptyPer`). **`{}` is the first standard; `%…%` is demoted to a compatibility fallback**
+- **Portability boundary**: the above is a **Skia variant (Skiav19+)** extension; original Emuera still accepts only integers in `{}` and only strings in `%%`, so scripts using `{string}` / `%number%` are not portable to the original engine. The lexer is unchanged, so the top-level `%` (modulo) inside `%…%` remains restricted — write modulo as `{A % 100}` or `%(A % 100)%`
+- **Implementation and verification (summary)**: only `StrForm.FromWordToken` changed (unified dispatch via `GetEraType()`, type checks kept); `dotnet build -c Debug --no-incremental` 0 error / 977 warnings (same as baseline); 14/14 cases pass, legacy-syntax regression is character-for-character identical
+
+### Fixed
+
+- **Desktop `<b>` / `<i>` styles not applying (FIX-2)**: `SKPaint.FakeBoldText` / `TextSkewX` are no-ops on the `SKFont` overload of `DrawText`; now set `Embolden` / `SkewX` on `SKFont` and propagate when splitting fonts
+- **Android APK `<b>` / `<i>` styles not applying (FIX-5)**: same cause; `Font.Style` now writes `SKFont.Embolden` / `SkewX` and propagates it
+- **Android version**: `0.81.1` → `0.83.0` (versionCode 82 → 83, for kernel Skiav19)
+
 ## [18.0.2] — Fix static semantics of built-in private variable `LOCAL` (wrongly cleared per call by ExecutionContext); keep `ARG` dynamic
 
 ### Fixed

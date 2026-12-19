@@ -44,6 +44,10 @@ hide:
 
     `CanRestructure = false` のため、定数畳み込みの対象になりません。
 
+!!! note "Skiav19+ バージョン差異"
+
+    `STRFORM` / `STRFORMCHECK` は `PRINTFORM` と同じく `StrForm.FromWordToken` を通るため、FORM補間のルールは実行時テンプレートでも同様に有効です。**Skiav19+（Skia変体、FRM-1）** 以降は `{}` と `%…%` の二重区切りが一般化され、`{文字列}`、`%数値%` も正常に展開でき、`STRFORMCHECK` はこれらを `1` と判定します。原版Emuera／Skiav19 以前は今も `{}` は整数のみ、`%%` は文字列のみで、これらの書き方は展開不可と判定されます。
+
 ### 関連項目
 - [GETVAR,GETVARS](GETSETVAR.md)
 - [GETMETH,GETMETHS](GETMETH.md)

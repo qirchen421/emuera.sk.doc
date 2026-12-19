@@ -75,6 +75,8 @@ must judge by **baseline diff**, never by absolute zero:
 | Bare identifiers (`GMF_ERROR_INFO_PRINT` etc.) | 34 | **AnalysisMode artifact**: isolated compilation flags forward references to functions defined later in the same file or outside the analysis set. Not emitted on a normal launch |
 | Number⇔string operators / assignment / ternary | ~30 | Type-mismatch smells; triage individually (real harm possible) |
 
+> **Version boundary (Skiav19+)**: the stock count for `%%中的表达式结果不是字符串` in the table reflects the old-version criteria — since Skiav19+ (Skia variant, FRM-1) the dual delimiters `{}` and `%…%` are generalized, so `%number%` is dispatched to numeric formatting by static type and no longer triggers this warning; the original Emuera / pre-Skiav19 still warns.
+
 Key-resolution findings (retired identifiers, missing aliases) are exactly
 `无法解析的标识符` (Lv2) and `xxx.csv中没有"…"的定义` (Lv1) — treat those as **true defects**.
 

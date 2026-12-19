@@ -4,6 +4,20 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [19.0.0] — FORM 二重区切りの一般化（`{}` と `%…%` がどちらも任意の式を展開可能、`{}` 第一標準・`%…%` フォールバック）；`<b>`/`<i>` スタイル不反映を修正
+
+### 追加
+
+- **FORM 補間 `{}` / `%…%` の一般化（FRM-1）**：両方の区切り記号が任意の式を受け付け、式の静的型で formatter を振り分ける——`String` → `formatPercent`（`LangManager.GetStrlenLang` の全角幅揃え付き）、`Integer`／`Float` → `formatCurlyBrace`（数値 `ToString()`、Float は既定の `double.ToString()`）。`{文字列}`、`%数値%`、`{"リテラル"}`、`%123%`、`{条件 ? "はい" # "いいえ"}` がすべて合法（式三項演算子の区切りは `? #`、`? :` ではない）。通常展開（幅・`LEFT` 揃えを含む）は等価で、空式のエラー文言（`EmptyBrace`／`EmptyPer`）のみ異なる。**`{}` を第一標準、`%…%` を互換フォールバックに降格**
+- **移植不可の境界**：以上は **Skia変体（Skiav19+）** の拡張。原版Emueraは今も `{}` は整数のみ、`%%` は文字列のみで、`{文字列}`／`%数値%` のスクリプトは原版エンジンに移植不可。字句層は未変更で、`%…%` のトップレベル `%`（剰余）は制限が残る。剰余は `{A % 100}` または `%(A % 100)%` と書く
+- **実装と検証（要約）**：`StrForm.FromWordToken` 一箇所のみ変更（`GetEraType()` で統一分岐、型チェックは未削除）。`dotnet build -c Debug --no-incremental` 0 error／977 warning（ベースライン一致）。用例 14/14 通過、旧合法構文の回帰は逐字一致
+
+### 修正
+
+- **デスクトップ `<b>` / `<i>` スタイル不反映（FIX-2）**：`DrawText` の `SKFont` オーバーロードで `SKPaint.FakeBoldText`／`TextSkewX` が no-op だったため、`SKFont` に `Embolden`／`SkewX` を設定しフォント分割時も反映
+- **Android APK `<b>` / `<i>` スタイル不反映（FIX-5）**：同因。`Font.Style` を `SKFont.Embolden`／`SkewX` に書き込み、分割時も反映
+- **Android バージョン**：`0.81.1` → `0.83.0`（versionCode 82 → 83、カーネル Skiav19 対応）
+
 ## [18.0.2] — 組み込み私有変数 `LOCAL` の静的セマンティクス修正（ExecutionContext による誤クリア）／`ARG` は動的を維持
 
 ### 修正

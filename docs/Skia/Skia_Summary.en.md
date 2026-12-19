@@ -235,6 +235,7 @@
     - `#DIMF` floating-point variable declaration
     - `#FUNCTIONF` floating-point return value function
     - FORM syntax extension: `{float expression}` for float-to-string conversion, `{expression, digits}` for zero-padding
+    - **FORM syntax extension (Skiav19 / FRM-1)**: both `{}` and `%…%` accept any expression and dispatch the formatter by static type; `{}` is the first standard and `%…%` is the compatibility fallback (original Emuera supports only `{number}` / `%string%`)
     - Automatic casting between integer and floating-point
     - Character floating-point variables: dataFloat/dataFloatArray/dataFloatArray2D in CharacterData
     - Archive double-precision support

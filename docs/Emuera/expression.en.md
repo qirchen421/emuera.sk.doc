@@ -227,6 +227,8 @@ Results into
 	[123456]  
 	[あいう]  
 
+> **Skia variant note (Skiav19+)**: The above is the original Emuera rule. Since Skiav19 (FRM-1), the Skia variant generalizes the dual delimiters: both `{}` and `%…%` accept any expression (integer/float/string) and dispatch the formatter by the expression's static type. New code should use `{}` as the first standard and `%…%` only as a compatibility fallback. The original Emuera still accepts only integers in `{}` and only strings in `%%`. See [FORM Syntax](../tutorial/form-syntax.en.md).
+
 ## Using Formatted Strings (FORM Syntax) in String Expressions  
 Using the FORM syntax in a string expression, such as PRINTS or arguments to a user-defined function in an expression, will result in an error.  
 So when you use a formatted string in a string expression, you can use it in the same way that you use "～" when you use a defined string in a string expression.  

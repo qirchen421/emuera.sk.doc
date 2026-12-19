@@ -43,6 +43,10 @@ hide:
 
     由于 `CanRestructure = false`，该函数不是常量折叠的候选。
 
+!!! note "Skiav19+ 版本差异"
+
+    `STRFORM` / `STRFORMCHECK` 与 `PRINTFORM` 走同一套 `StrForm.FromWordToken` 解析，因此 FORM 插值规则在运行时模板中同样生效。**Skiav19+（Skia 变体，FRM-1）** 起 `{}` 与 `%…%` 双定界符通用化：`{字符串}`、`%数值%` 均可正常展开，`STRFORMCHECK` 对这类模板返回 `1`；原版 Emuera／Skiav19 前仍是 `{}` 只收整数、`%%` 只收字符串，这些写法会被判为不可展开。
+
 ### 相关项目
 - [GETVAR,GETVARS](GETSETVAR.zh.md)
 - [GETMETH,GETMETHS](GETMETH.zh.md)

@@ -235,6 +235,7 @@
     - `#DIMF` 浮点数变量声明
     - `#FUNCTIONF` 浮点数返回值函数
     - FORM 语法扩展：`{浮点数式}` 浮点数→字符串转换，`{式,位数}` 支持位数填充
+    - **FORM 语法扩展（Skiav19／FRM-1）**：`{}` 与 `%…%` 均接受任意表达式（按表达式静态类型分派 formatter；`{}` 第一标准、`%…%` 兼容兜底；原版 Emuera 仅支持 `{数值}`／`%字符串%`）
     - 整数与浮点数的自动类型转换
     - 角色浮点数变量：CharacterData 中 dataFloat/dataFloatArray/dataFloatArray2D
     - 存档双精度支持

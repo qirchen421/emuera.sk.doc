@@ -282,6 +282,9 @@ PRINTFORMW {INT} %STR%
 
 这里还能说明另一个`PRINTFORMW`显示变量内容的方法  
 数值型变量用"{}"包围，字符串型变量用"%%"包围，可以显示其内容  
+
+> **Skia 变体注记（Skiav19+）**：上面是原版 Emuera 的旧规则。Skia 变体自 Skiav19 起 `{}` 与 `%…%` **都接受任意表达式**、按静态类型分派格式化器，写作时首选 `{}`（例如 `{STR}`、`%INT%` 均合法）；原版 Emuera 仍是 `{}` 只收整数、`%%` 只收字符串。详见 [FORM 语法](../tutorial/form-syntax.zh.md)。
+
 在显示天数或持有金钱时  
 
 ``` { #language-erb title="ERB" }  

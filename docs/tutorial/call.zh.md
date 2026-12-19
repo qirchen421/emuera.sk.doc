@@ -240,16 +240,16 @@ RETURN
 ; 等价于 RETURN A * 10
 ```
 
-!!! warning "RETURNFORM 中 % 是字符串替换符"
+!!! warning "RETURNFORM 中 % 是 FORM 插值定界符"
 
-    `RETURNFORM` 中 `%` 是 FORM 语法的字符串替换符，不是取模运算符。
-    `RETURNFORM A % 100` 会被解析为 `A ` + 变量 `100` 的值，而不是 `A mod 100`。
+    `RETURNFORM` 中 `%` 是 FORM 语法的 `%…%` 插值定界符，不是取模运算符。
+    `RETURNFORM A % 100` 会被解析为 `A ` + 变量 `100` 的值，而不是 `A mod 100`。在 FORM 内取模请使用 `{}` 第一标准，如 `RETURNFORM {A % 100}`（Skiav19+）。
 
 !!! info "RETURNFORM 返回整数，不返回字符串"
 
     `RETURNFORM` 的求值分两阶段：
     
-    1. **FORM 展开**：将 `%变量%` 和 `{表达式}` 替换为实际值，得到一个字符串
+    1. **FORM 展开**：将 `{}` 或 `%…%` 中的表达式替换为实际值，得到一个字符串（`{}` 第一标准，Skiav19+ 两者均接受任意表达式）
     2. **二次解析**：将展开后的字符串当作**整数表达式**重新词法分析并求值
     
     最终结果写入 `RESULT`（整数数组）。不存在 `RETURNSFORM` 指令——如需返回字符串，请用 `RESULTS = ...` 赋值后 `RETURN`。

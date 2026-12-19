@@ -71,7 +71,7 @@ PRINT 系列指令根据参数类型分为五种变体，每种对参数的解�
 | `PRINT`      | 简单字符串     | 原样输出，不做替换          | `PRINT 你好`              |
 | `PRINTV`     | 表达式列表（每个独立求值） | 整数→数值，字符串→文本，自动拼接 | `PRINTV A + B, "点"`      |
 | `PRINTS`     | 字符串表达式    | 求值后输出              | `PRINTS NAME:TARGET`    |
-| `PRINTFORM`  | 格式化字符串    | FORM 语法，支持插值       | `PRINTFORM 你好，%NAME%！`  |
+| `PRINTFORM`  | 格式化字符串    | FORM 语法，支持插值       | `PRINTFORM 你好，{NAME}！`  |
 | `PRINTFORMS` | 格式化字符串表达式 | 先求值为字符串，再按 FORM 解析 | `PRINTFORMS L_TEMPLATE` |
 
 ### PRINT — 简单字符串
@@ -137,18 +137,23 @@ PRINTS "Hello"            ; → Hello
 
 ```erb
 #DIM L_MONEY = 500
-PRINTFORM 你好，%NAME:TARGET%！       ; → 你好，艾莉娜！
+PRINTFORM 你好，{NAME:TARGET}！       ; → 你好，艾莉娜！
 PRINTFORM 金钱：{L_MONEY}元            ; → 金钱：500元
-PRINTFORM %NAME:TARGET%的冒险          ; → 艾莉娜的冒险
+PRINTFORM {NAME:TARGET}的冒险          ; → 艾莉娜的冒险
+PRINTFORM 你好，%NAME:TARGET%！       ; 旧式 %…% 兼容写法（等价于 {}）
 ```
 
 | FORM 语法         | 功能        | 示例                                 |
 | --------------- | --------- | ---------------------------------- |
-| `{表达式}`         | 整数/浮点插值   | `{MONEY}` → `500`                  |
+| `{任意表达式}`      | 任意表达式插值（第一标准） | `{MONEY}` → `500`                  |
 | `{表达式,宽度}`      | 带填充的插值    | `{MONEY,8}` →      `     500`      |
 | `{表达式,宽度,LEFT}` | 左对齐填充     | `{MONEY,8,LEFT}` → `500     `      |
-| `%表达式%`         | 字符串插值     | `%NAME%` → `艾莉娜`                   |
-| `%表达式,宽度%`      | 带填充的字符串插值 | `%NAME%,10%` →     `    艾莉娜`       |
+| `%任意表达式%`      | 兼容写法（与 `{}` 等价） | `%NAME%` → `艾莉娜`                   |
+| `%表达式,宽度%`      | 兼容写法，带填充 | `%NAME,10%` →     `    艾莉娜`       |
+
+!!! note "版本边界"
+
+    **Skiav19+（Skia 变体，FRM-1）**：`{}` 与 `%…%` 均接受任意表达式（整数／浮点／字符串），按静态类型分派格式化器，新写代码统一首选 `{}`。**原版 Emuera** 仍是「`{}` 只收整数、`%%` 只收字符串」，用 `{字符串}` 或 `%数值%` 的脚本不可移植。
 
 > FORM 语法的完整说明见 [FORM 语法](form-syntax.zh.md)。
 
@@ -260,12 +265,13 @@ PRINTFORML HP：{L_HP,5}/{L_MAXHP,5}    ; → HP：   80/  100
 
 ### 输出浮点数（Skia 变体）
 
-浮点数在 `{}` 中默认使用 `ToString()` 格式输出，但 `{}` 不支持精度控制。如需指定精度，须用 `TOSTRF` 函数将浮点转为字符串，再通过 `%` 替换输出（`TOSTRF` 返回字符串，必须用 `%...%` 而非 `{}`）：
+浮点数在 `{}` 中默认使用 `ToString()` 格式输出，`{}` 本身没有精度参数。如需指定精度，用 `TOSTRF` 函数将浮点转为字符串后直接写进 `{}`（Skiav19+；旧式 `%…%` 兼容写法同样可用；原版 Emuera 不支持 `{TOSTRF(...)}`，须用 `%…%`）：
 
 ```erb
 #DIMF L_PI = 3.14159265
-PRINTFORML 圆周率：{L_PI}                ; → 圆周率：3.14159265（{} 默认格式，无精度控制）
-PRINTFORML 圆周率：%TOSTRF(L_PI, "F2")%   ; → 圆周率：3.14（%...% 字符串替换 + TOSTRF 精度控制）
+PRINTFORML 圆周率：{L_PI}                        ; → 圆周率：3.14159265（{} 默认格式，无精度参数）
+PRINTFORML 圆周率：{TOSTRF(L_PI, "F2")}          ; → 圆周率：3.14（TOSTRF 返回字符串进 {}，Skiav19+）
+PRINTFORML 圆周率：%TOSTRF(L_PI, "F2")%          ; → 圆周率：3.14（旧式 %...% 兼容写法）
 ```
 
 ***
@@ -345,7 +351,7 @@ ENDDATA
 
 | 维度 | 控制什么 | 可选值 |
 |------|---------|-------|
-| `FORM` | 是否做 `%变量%`/`{表达式}` 插值 | 有 = 做插值（`FORM_STR` 参数类型）/ 无 = 不做插值（`STR` 参数类型） |
+| `FORM` | 是否做 FORM 插值（`{}`／`%…%`） | 有 = 做插值（`FORM_STR` 参数类型）/ 无 = 不做插值（`STR` 参数类型） |
 | `PLAIN` | 是否将 `[数值]` 转换为按钮 | 有 = 不生成按钮 / 无 = 正常生成按钮 |
 
 具体组合如下：
@@ -442,10 +448,10 @@ PRINTPLAIN [0] 这不是按钮    ; 原样输出，不可点击
 
 | 陷阱            | 错误写法              | 正确写法                          | 原因                |
 | ------------- | ----------------- | ----------------------------- | ----------------- |
-| PRINT 期望变量替换  | `PRINT %NAME%`    | `PRINTFORM %NAME%`            | PRINT 不做 FORM 插值  |
+| PRINT 期望变量替换  | `PRINT %NAME%`    | `PRINTFORM {NAME}`            | PRINT 不做 FORM 插值  |
 | PRINTS 不加引号   | `PRINTS hello`    | `PRINTS "hello"`              | 不加引号会被当作变量名       |
 | 忘记换行          | `PRINT 你好`        | `PRINTL 你好`                   | PRINT 不换行，内容会粘在一起 |
-| FORM 中浮点精度    | `PRINTFORM {PI}`  | `PRINTFORM %TOSTRF(PI,"F2")%` | `{}` 对浮点无精度控制；TOSTRF 返回字符串，须用 `%...%` |
+| FORM 中浮点精度    | `PRINTFORM {PI}`  | `PRINTFORM {TOSTRF(PI,"F2")}` | `{}` 对浮点无精度参数；TOSTRF 返回字符串进 `{}`（Skiav19+；原版/旧式用 `%TOSTRF(PI,"F2")%`） |
 | `[abc]` 期望变按钮 | `PRINTL [abc] 选项` | `PRINTL [0] 选项` | 只有 `[整数]` 才生成按钮 |
 | `PRINTPLAIN` 期望有按钮 | `PRINTPLAIN [0] 确定 [1] 取消\nINPUT` | `PRINT [0] 确定 [1] 取消\nINPUT` | `PRINTPLAIN` 不生成按钮，用户必须手动输入 |
 

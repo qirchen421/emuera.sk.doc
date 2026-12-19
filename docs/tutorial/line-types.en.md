@@ -144,7 +144,7 @@ X ++                      ; Increment
 X --                      ; Decrement
 
 ; String assignment
-S = Hello %NAME%          ; Formatted string (%variable% string substitution)
+S = Hello {NAME}          ; Formatted string ({} first standard; any expression since Skiav19+; %variable% compatibility form)
 S '= "Hello"              ; Expression evaluation (no interpolation)
 S += " World"             ; String concatenation
 ```
@@ -153,8 +153,10 @@ S += " World"             ; String concatenation
 
     | Operator | Meaning | Example |
     |--------|------|------|
-    | `=` | Formatted string (`%variable%` string substitution, `{variable}` numeric interpolation) | `S = Hello %NAME%` → `Hello Elina` |
+    | `=` | Formatted string (`{}` first standard, any expression since Skiav19+; `%…%` compatibility fallback; original Emuera still `{}` integers only / `%%` strings only) | `S = Hello {NAME}` → `Hello Elina` |
     | `'= ` | Expression evaluation (no interpolation) | `S '= "Hello %NAME%"` → `Hello %NAME%` |
+
+> **Version boundary (Skiav19+)**: both `{}` and `%…%` accept any expression (`{}` first standard, `%…%` compatibility fallback); original Emuera still has `{}` integers only / `%%` strings only.
 
 ### Comments
 

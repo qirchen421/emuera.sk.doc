@@ -4,6 +4,20 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [19.0.0] — FORM 双定界符通用化（`{}` 与 `%…%` 均可展开任意表达式，`{}` 第一标准、`%…%` 兜底）；修复 `<b>`/`<i>` 样式不生效
+
+### 新增
+
+- **FORM 插值 `{}` / `%…%` 通用化（FRM-1）**：两种定界符都接受任意表达式，按表达式的静态类型分派 formatter——`String` → `formatPercent`（含 `LangManager.GetStrlenLang` 全角宽度对齐），`Integer`／`Float` → `formatCurlyBrace`（数值 `ToString()`，Float 默认 `double.ToString()`）。`{字符串}`、`%数值%`、`{"字面量"}`、`%123%`、`{条件 ? "是" # "否"}` 均合法（表达式三元分隔符是 `? #`，不是 `? :`）；两者常规展开（含宽度与 `LEFT` 对齐）行为等价，仅空表达式报错文案（`EmptyBrace`／`EmptyPer`）不同。**`{}` 为第一标准，`%…%` 降为兼容兜底**
+- **不可移植边界**：以上为 **Skia 变体（Skiav19+）** 扩展；原版 Emuera 仍是 `{}` 只收整数、`%%` 只收字符串，`{字符串}`／`%数值%` 脚本不可移植到原版引擎。词法层未改，`%…%` 顶层 `%`（取模）仍受限，取模请写 `{A % 100}` 或 `%(A % 100)%`
+- **实现与验证（摘要）**：仅改 `StrForm.FromWordToken` 一处（按 `GetEraType()` 统一分派，未删类型检查）；`dotnet build -c Debug --no-incremental` 0 error／977 warning（与基线一致）；14/14 用例通过，原合法语法回归逐字符一致
+
+### 修复
+
+- **桌面 `<b>` / `<i>` 样式不生效（FIX-2）**：`DrawText` 走 `SKFont` 重载时 `SKPaint.FakeBoldText`／`TextSkewX` 为 no-op；改为在 `SKFont` 上设置 `Embolden`／`SkewX` 并在拆分字体时透传
+- **Android APK `<b>` / `<i>` 样式不生效（FIX-5）**：同因；`Font.Style` 改为写入 `SKFont.Embolden`／`SkewX` 并透传
+- **Android 版本**：`0.81.1` → `0.83.0`（versionCode 82 → 83，对应内核 Skiav19）
+
 ## [18.0.2] — 修复内置私有变量 `LOCAL` 静态语义（ExecutionContext 误按调用清零）；`ARG` 保持动态
 
 ### 修复

@@ -15,7 +15,7 @@ Assignment statements are one of the most fundamental operations in ERABASIC —
 | Assignment Form | Syntax | Applicable Types | Description |
 |----------------|--------|-----------------|-------------|
 | Basic assignment | `X = 10` | Integer/Float | Most common form |
-| String FORM assignment | `S = Hello %NAME%` | String | Supports `%variable%` string substitution, `{variable}` numeric interpolation |
+| String FORM assignment | `S = Hello {NAME}` | String | Supports `{any expression}` interpolation (Skiav19+, first standard) and legacy `%…%` compatibility; original Emuera still `{}` numeric only / `%%` string only |
 | String expression assignment | `S '= "Hello"` | String | Expression evaluation, no interpolation |
 | Compound assignment | `X += 5` | Integer/Float/String | Arithmetic + assignment |
 | Increment/Decrement | `X ++` / `X --` | Integer/Float | Prefix or postfix |
@@ -87,20 +87,21 @@ String variables have two assignment methods with completely different behaviors
 
 ### FORM Syntax Assignment (=) { #string-form-assignment }
 
-When assigning with `=`, the right side is parsed as FORM syntax — `{variable}` is interpolated and `%variable%` is substituted:
+When assigning with `=`, the right side is parsed as FORM syntax — `{any expression}` is interpolated (first standard since Skiav19+) and `%…%` also works as a compatibility form:
 
 ```erb
 NAME:0 = Elina
-STR:0 = Hello, %NAME:0%!          ; → "Hello, Elina!"
+STR:0 = Hello, {NAME:0}!          ; → "Hello, Elina!" ({} first standard)
 STR:1 = Money: {MONEY}G            ; → "Money: 500G"
-STR:2 = %NAME:0%'s Adventure       ; → "Elina's Adventure"
-STR:3 = NAME:0                     ; → "NAME:0" (no % means literal text!)
-STR:4 = CSVNAME(0)                 ; → "CSVNAME(0)" (function is NOT called, stored as-is)
-STR:5 = "Elina"                    ; → value = "Elina" (quotes are literal characters, kept as-is!)
-STR:6 = ""                         ; → value = "" (two literal quotes, NOT an empty string!)
+STR:2 = {NAME:0}'s Adventure       ; → "Elina's Adventure"
+STR:3 = Hello, %NAME:0%!          ; → "Hello, Elina!" (legacy %…% compatibility form)
+STR:4 = NAME:0                     ; → "NAME:0" (no delimiter means literal text!)
+STR:5 = CSVNAME(0)                 ; → "CSVNAME(0)" (function is NOT called, stored as-is)
+STR:6 = "Elina"                    ; → value = "Elina" (quotes are literal characters, kept as-is!)
+STR:7 = ""                         ; → value = "" (two literal quotes, NOT an empty string!)
 ```
 
-This is eramaker's original behavior. In eramaker, `STR:0 = %RESULTS%` assigns the contents of `RESULTS` to `STR:0`.
+This is eramaker's original behavior. In eramaker, `STR:0 = %RESULTS%` assigns the contents of `RESULTS` to `STR:0`. The generic `{any expression}` interpolation is a Skiav19+ (Skia variant, FRM-1) extension; original Emuera / pre-Skiav19 is still `{}` integers only, `%…%` strings only.
 
 ### String Expression Assignment (`'=`)
 
@@ -120,8 +121,8 @@ STR:6 '= ""                        ; → value = empty string (correct way to cl
 
 | | `=` (FORM syntax) | `'= ` (expression) |
 |------|:---:|:---:|
-| `{variable}` interpolation | ✅ | ❌ |
-| `%variable%` substitution | ✅ | ❌ |
+| `{any expression}` interpolation (first standard; generic since Skiav19+, original/older numeric only) | ✅ | ❌ |
+| `%any expression%` compatibility form (equivalent to `{}`; original strings only) | ✅ | ❌ |
 | String concatenation `+` | ❌ | ✅ |
 | String literals `""` | Not required | **Required** |
 | Expression function calls | ❌ | ✅ |

@@ -290,6 +290,9 @@ This is because 123 is assigned to variable `INT`, and ABC is assigned to variab
 
 Here's another thing to explain: how to display variable contents with `PRINTFORMW`.  
 Numeric variables are wrapped in `{}`, and string variables are wrapped in `%%` to display their contents.  
+
+> **Skia variant note (Skiav19+)**: The above is the original Emuera rule. Since Skiav19, the Skia variant makes both `{}` and `%…%` accept **any expression** and dispatch by static type; prefer `{}` when writing (e.g. both `{STR}` and `%INT%` are valid). The original Emuera still accepts only integers in `{}` and only strings in `%%`. See [FORM Syntax](../tutorial/form-syntax.en.md).
+
 When displaying days or money:
 
 ``` { #language-erb title="ERB" }

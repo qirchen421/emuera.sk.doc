@@ -71,7 +71,7 @@ PRINT series instructions are divided into five variants based on parameter type
 | `PRINT` | Simple string | Output as-is, no substitution | `PRINT Hello` |
 | `PRINTV` | Expression list (each evaluated independently) | Integer→number, String→text, auto-concatenated | `PRINTV A + B, "pts"` |
 | `PRINTS` | String expression | Evaluate then output | `PRINTS NAME:TARGET` |
-| `PRINTFORM` | Formatted string | FORM syntax, supports interpolation | `PRINTFORM Hello, %NAME%!` |
+| `PRINTFORM` | Formatted string | FORM syntax, supports interpolation | `PRINTFORM Hello, {NAME}!` |
 | `PRINTFORMS` | Formatted string expression | Evaluate as string first, then parse as FORM | `PRINTFORMS L_TEMPLATE` |
 
 ### PRINT — Simple String
@@ -133,18 +133,23 @@ PRINTS "Hello"            ; → Hello
 
 ```erb
 #DIM L_MONEY = 500
-PRINTFORM Hello, %NAME:TARGET%!       ; → Hello, Elina!
+PRINTFORM Hello, {NAME:TARGET}!       ; → Hello, Elina!
 PRINTFORM Money: {L_MONEY}g            ; → Money: 500g
-PRINTFORM %NAME:TARGET%'s adventure          ; → Elina's adventure
+PRINTFORM {NAME:TARGET}'s adventure          ; → Elina's adventure
+PRINTFORM Hello, %NAME:TARGET%!       ; legacy %…% compatibility form (equivalent to {})
 ```
 
 | FORM Syntax | Function | Example |
 | --------------- | --------- | ---------------------------------- |
-| `{expression}` | Integer/Float interpolation | `{MONEY}` → `500` |
+| `{any expression}` | Any-expression interpolation (first standard) | `{MONEY}` → `500` |
 | `{expression,width}` | Padded interpolation | `{MONEY,8}` → `     500` |
 | `{expression,width,LEFT}` | Left-aligned padding | `{MONEY,8,LEFT}` → `500     ` |
-| `%expression%` | String interpolation | `%NAME%` → `Elina` |
-| `%expression,width%` | Padded string interpolation | `%NAME%,10%` → `    Elina` |
+| `%any expression%` | Compatibility form (equivalent to `{}`) | `%NAME%` → `Elina` |
+| `%expression,width%` | Compatibility form with padding | `%NAME,10%` → `    Elina` |
+
+!!! note "Version boundary"
+
+    **Skiav19+ (Skia variant, FRM-1)**: both `{}` and `%…%` accept any expression (integer/float/string) and dispatch the formatter by static type; new code should uniformly use `{}`. **Original Emuera** still has "`{}` integers only, `%%` strings only"; scripts using `{string}` or `%number%` are not portable.
 
 > For complete FORM syntax documentation, see [FORM Syntax](form-syntax.en.md).
 
@@ -254,12 +259,13 @@ PRINTFORML HP: {L_HP,5}/{L_MAXHP,5}    ; → HP:    80/  100
 
 ### Outputting Floats (Skia Variant)
 
-Floats in `{}` use the default `ToString()` format output, but `{}` does not support precision control. To specify precision, use the `TOSTRF` function to convert the float to a string, then output via `%` substitution (`TOSTRF` returns a string, so you must use `%...%` not `{}`):
+Floats in `{}` use the default `ToString()` format; `{}` itself has no precision parameter. To specify precision, convert the float to a string with `TOSTRF` and write it directly inside `{}` (Skiav19+; the legacy `%…%` form also works; original Emuera does not support `{TOSTRF(...)}` and requires `%…%`):
 
 ```erb
 #DIMF L_PI = 3.14159265
-PRINTFORML Pi: {L_PI}                ; → Pi: 3.14159265 ({} default format, no precision control)
-PRINTFORML Pi: %TOSTRF(L_PI, "F2")%   ; → Pi: 3.14 (%...% string substitution + TOSTRF precision control)
+PRINTFORML Pi: {L_PI}                        ; → Pi: 3.14159265 ({} default format, no precision parameter)
+PRINTFORML Pi: {TOSTRF(L_PI, "F2")}          ; → Pi: 3.14 (TOSTRF string inside {}, Skiav19+)
+PRINTFORML Pi: %TOSTRF(L_PI, "F2")%          ; → Pi: 3.14 (legacy %...% compatibility form)
 ```
 
 ***
@@ -339,7 +345,7 @@ ENDDATA
 
 | Dimension | Controls | Options |
 |------|---------|-------|
-| `FORM` | Whether to perform `%variable%`/`{expression}` interpolation | Yes = interpolate (`FORM_STR` parameter type) / No = no interpolation (`STR` parameter type) |
+| `FORM` | Whether to perform FORM interpolation (`{}`/`%…%`) | Yes = interpolate (`FORM_STR` parameter type) / No = no interpolation (`STR` parameter type) |
 | `PLAIN` | Whether to convert `[number]` to buttons | Yes = no buttons / No = normal button generation |
 
 Specific combinations:
@@ -434,10 +440,10 @@ PRINTPLAIN [0] This is not a button    ; Output as-is, not clickable
 
 | Pitfall | Wrong | Correct | Reason |
 | ------------- | ----------------- | ----------------------------- | ----------------- |
-| Expecting variable substitution in PRINT | `PRINT %NAME%` | `PRINTFORM %NAME%` | PRINT doesn't do FORM interpolation |
+| Expecting variable substitution in PRINT | `PRINT %NAME%` | `PRINTFORM {NAME}` | PRINT doesn't do FORM interpolation |
 | PRINTS without quotes | `PRINTS hello` | `PRINTS "hello"` | Without quotes, treated as variable name |
 | Forgetting newline | `PRINT Hello` | `PRINTL Hello` | PRINT doesn't add newline, content sticks together |
-| Float precision in FORM | `PRINTFORM {PI}` | `PRINTFORM %TOSTRF(PI,"F2")%` | `{}` has no precision control for floats; TOSTRF returns string, must use `%...%` |
+| Float precision in FORM | `PRINTFORM {PI}` | `PRINTFORM {TOSTRF(PI,"F2")}` | `{}` has no float precision parameter; TOSTRF returns a string that goes inside `{}` (Skiav19+; original/legacy uses `%TOSTRF(PI,"F2")%`) |
 | `[abc]` expecting button | `PRINTL [abc] Option` | `PRINTL [0] Option` | Only `[integer]` generates buttons |
 | `PRINTPLAIN` expecting buttons | `PRINTPLAIN [0] OK [1] Cancel\nINPUT` | `PRINT [0] OK [1] Cancel\nINPUT` | `PRINTPLAIN` doesn't generate buttons; users must type manually |
 

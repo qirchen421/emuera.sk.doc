@@ -20,10 +20,10 @@ FORM 语法是 ERABASIC 的**格式化字符串**机制——在字符串中嵌�
 它无处不在：
 
 ```erb
-PRINTFORM 名字是%NAME%金钱是{MONEY}
-STR:0 = %CALLNAME%的攻击力是{ATK}
-RESULTS '= @"%NAME%来了！"
-CALLFORM FUNC_%TARGET%
+PRINTFORM 名字是{NAME}金钱是{MONEY}
+STR:0 = {CALLNAME}的攻击力是{ATK}
+RESULTS '= @"{NAME}来了！"
+CALLFORM FUNC_%TARGET%   ; 旧式 %…% 写法兼容保留（等价于 {TARGET}）
 ```
 
 ### FORM 语法的两种出现位置
@@ -39,44 +39,70 @@ CALLFORM FUNC_%TARGET%
 
 ## 基础：变量替换
 
-### `%变量%` — 字符串变量替换
+### `{任意表达式}` — 第一标准（Skiav19+）
 
-用 `%` 包裹字符串变量名，运行时替换为该变量的值：
+`{}` 中可写**任意表达式**：整数、浮点（Skia 变体）、字符串、字面量、函数调用和表达式三元等，运行时求值后转为字符串：
 
 ```erb
 NAME:0 = 佐藤
-PRINTFORML 名字是%NAME:0%
-; 输出：名字是佐藤
+A = 42
+COND = 1
+PRINTFORML 名字是{NAME:0}
+PRINTFORML 目标称呼是{CALLNAME:TARGET}
+PRINTFORML 数值是{A}
+PRINTFORML 计算结果是{A * 2 + 10}
+PRINTFORML 字面量是{"文本"}
+PRINTFORML 判断：{COND ? "是" # "否"}
+; 输出：名字是佐藤 / 数值是42 / 计算结果是94 / 字面量是文本 / 判断：是
 ```
 
-`%` 中可以写任何**字符串表达式**：
+!!! tip "表达式三元的真假分隔符是 `#`，不是 `:`"
+
+    `{COND ? "是" # "否"}` 中的 `?`／`#` 是表达式三元运算符的两个分隔符（同 `\@ 条件 ? 真 # 假 \@`）。写成 C 式 `? :` 会在表达式上下文报语法错误。
+
+!!! note "版本边界：Skiav19 起 `{}` 才接受任意表达式"
+
+    - **Skiav19+（Skia 变体，FRM-1）**：`{}` 与 `%…%` 都接受任意表达式，引擎按表达式**静态类型**分派格式化器——`String` 走 `FormatPercent`（含全角宽度对齐），`Integer`／`Float` 走 `FormatCurlyBrace`（数值 `ToString()`，浮点默认 `double.ToString()`）。两者除空表达式报错文案外行为等价。
+    - **Skiav19 前**：`{}` 只收整数／浮点数值表达式（早期 Skia 变体在整数基础上扩展了浮点），写字符串表达式会报错。
+    - **原版 Emuera**：`{}` 仍只收整数表达式，写字符串表达式会报错。
+
+### `%…%` — 旧式定界符／兼容兜底
+
+`%…%` 是旧式写法，继续受支持、旧脚本无需改动。Skiav19+ 起它也被统一为与 `{}` 等价的任意表达式插值（按静态类型分派），文档中仅作兼容/对照保留：
 
 ```erb
+PRINTFORML 名字是%NAME:0%
 PRINTFORML %CALLNAME:TARGET%
 PRINTFORML %STR:0%
 PRINTFORML %TOSTR(A)%
 ```
 
-### `{表达式}` — 整数表达式插值
+!!! warning "兼容性声明（每个载体通用）"
 
-用 `{}` 包裹整数表达式，运行时求值并转为字符串：
-
-```erb
-A = 42
-PRINTFORML 数值是{A}
-PRINTFORML 计算结果是{A * 2 + 10}
-PRINTFORML {(MONEY + 1000 - 600) * 5}
-```
-
-!!! note "`{}` 中必须是整数表达式"
-
-    `{}` 中的内容会被当作**整数表达式**解析。如果写了字符串表达式会报错。
+    以上双定界符通用化是 **Skia 变体（Skiav19+）的扩展**；原版 Emuera／其他变体仍是「`{}` 只收整数、`%%` 只收字符串」。用 `{字符串}` 或 `%数值%` 的脚本不可移植到原版引擎。
 
 ---
 
 ## 填充与对齐
 
-### `%变量,位数,对齐%` — 字符串填充
+宽度／对齐语法两边不变：`{任意表达式,位数,LEFT/RIGHT}` 与 `%任意表达式,位数,LEFT/RIGHT%` 都可用；新写代码推荐统一用 `{}`。
+
+### `{任意表达式,位数,对齐}` — 第一标准
+
+```erb
+A = 123456
+STR:0 = あいう
+PRINTFORML [{A}]              ; [123456]
+PRINTFORML [{A,10}]           ; [    123456]  （右对齐）
+PRINTFORML [{A,10,LEFT}]      ; [123456    ]  （左对齐）
+PRINTFORML [{A,2}]            ; [123456]      （位数不足，原样显示）
+PRINTFORML [{STR:0}]          ; [あいう]
+PRINTFORML [{STR:0,10}]       ; [    あいう]  （右对齐，不足补半角空格）
+PRINTFORML [{STR:0,10,LEFT}]  ; [あいう    ]  （左对齐）
+PRINTFORML [{STR:0,2}]        ; [あいう]      （位数不足，原样显示）
+```
+
+### `%任意表达式,位数,对齐%` — 兼容写法
 
 ```erb
 STR:0 = あいう
@@ -86,15 +112,9 @@ PRINTFORML [%STR:0,10,LEFT%]  ; [あいう    ]  （左对齐）
 PRINTFORML [%STR:0,2%]        ; [あいう]      （位数不足，原样显示）
 ```
 
-### `{表达式,位数,对齐}` — 整数填充
+!!! note "两套写法共用同一宽度算法"
 
-```erb
-A = 123456
-PRINTFORML [{A}]          ; [123456]
-PRINTFORML [{A,10}]       ; [    123456]  （右对齐）
-PRINTFORML [{A,10,LEFT}]  ; [123456    ]  （左对齐）
-PRINTFORML [{A,2}]        ; [123456]      （位数不足，原样显示）
-```
+    字符串进 `{}` 时与 `%…%` 共用同一套宽度算法（`FormatPercent` 的 `LangManager.GetStrlenLang`），全角宽度行为一致；数值宽度填充两套等价（`ToString()` + `.Length`）。
 
 ### 填充长度计算的底层规则
 
@@ -131,8 +151,11 @@ PRINTFORML [{A,2}]        ; [123456]      （位数不足，原样显示）
 
 ```erb
 ; ✅ 正确
+PRINTS @"{RESULTS}继续"
+STR:0 += @"{NAME}来了"
+
+; ✅ 兼容写法——%…% 同样可在 @"..." 里使用
 PRINTS @"%RESULTS%继续"
-STR:0 += @"%NAME%来了"
 
 ; ❌ 错误 — PRINTS 不接受裸 FORM 语法
 PRINTS %RESULTS%继续
@@ -302,9 +325,10 @@ FORM 语法在字符串赋值和初始化中的行为不同，这是常见的困
 字符串变量的赋值语句 `=` 右侧使用 **FORM 语法**解析：
 
 ```erb
-STR:0 = %CALLNAME%来了       ; ✅ %变量% 替换
-STR:0 = 金额是{MONEY}元      ; ✅ {} 整数插值
+STR:0 = {CALLNAME}来了       ; ✅ {} 插值（第一标准）
+STR:0 = 金额是{MONEY}元      ; ✅ {} 插值
 STR:0 = \@ A>0 ? 正 # 负 \@  ; ✅ \@ 三元运算符
+STR:0 = %CALLNAME%来了       ; ✅ 旧式 %…% 兼容写法（与 {} 等价）
 ```
 
 源码位置：`ArgumentBuilder.cs` 的 `SP_SET_ArgumentBuilder`，当 `op == OperatorCode.Assignment` 时调用 `LexicalAnalyzer.AnalyseFormattedString(st, FormStrEndWith.EoL, true)`。
@@ -392,18 +416,24 @@ else
     - `3.0` → `"3"`（整数部分省略小数点）
     - `0.0000001` → `"1E-07"` 或 `"1E-07"`（极小值用科学计数法）
     
-    如需指定精度，请使用 `TOSTRF` 函数配合 `%` 替换（详见下方"精度与宽度的组合控制"）。
+    如需指定精度，请用 `TOSTRF` 函数并直接写进 `{}`（Skiav19+；旧式 `%…%` 写法兼容），详见下方"精度与宽度的组合控制"。
 
 > **TO 系列类型转换函数的完整 API 文档**（TOSTR / TOSTRF / TOINT / TOFLOAT 的参数签名、格式字符串、示例代码），请参阅 [值、类型与变量 — 类型转换函数](../Reference/TOSTR.zh.md)。本节仅讨论与 FORM 语法直接相关的部分。
 
 ### 与 FORM 语法的交叉引用
 
-| FORM 语法 | 原版行为 | Skia 扩展行为 |
+| FORM 语法 | 原版 Emuera 行为 | Skia 扩展行为 |
 |-----------|---------|-------------|
 | `{整数表达式}` | 整数→字符串 | 不变 |
 | `{浮点表达式}` | ❌ 不支持（非整数表达式） | ✅ 浮点→字符串（默认格式） |
 | `{表达式,位数}` | 整数→字符串+填充 | 浮点也支持填充 |
+| `{字符串表达式}` | ❌ 报错（`{}` 只收整数） | ✅（Skiav19+）字符串→字符串，宽度按 `GetStrlenLang` |
 | `%字符串表达式%` | 字符串替换 | 不变 |
+| `%数值/浮点表达式%` | ❌ 出错（「%%中的表达式结果不是字符串」） | ✅（Skiav19+，兼容兜底，与 `{}` 语义等价） |
+
+!!! warning "版本边界（Skia 变体扩展）"
+
+    上表 Skia 列的新行为是 **Skiav19+（FRM-1）** 的扩展；原版 Emuera／其他变体仍是「`{}` 只收整数、`%%` 只收字符串」。用 `{字符串}` 或 `%数值%` 的脚本不可移植到原版引擎。
 
 !!! tip "精度与宽度的组合控制"
 
@@ -413,29 +443,32 @@ else
     |------|------|--------|
     | 浮点→字符串（默认精度） | `{PI}` | ✅ |
     | 浮点→字符串+填充 | `{PI,10}` | ✅ |
-    | 浮点→字符串（指定精度） | `TOSTRF(PI, "F2")` | ✅ |
-    | 浮点→字符串（指定精度+填充） | `%TOSTRF(PI, "F2"),10%` | ✅ |
-    | 浮点→字符串（指定精度+填充+左对齐） | `%TOSTRF(PI, "F2"),10,LEFT%` | ✅ |
+    | 浮点→字符串（指定精度） | `{TOSTRF(PI, "F2")}` | ✅（Skiav19+ 可进 `{}`；旧版用 `%TOSTRF(PI, "F2")%`） |
+    | 浮点→字符串（指定精度+填充） | `{TOSTRF(PI, "F2"),10}` | ✅（Skiav19+） |
+    | 浮点→字符串（指定精度+填充+左对齐） | `{TOSTRF(PI, "F2"),10,LEFT}` | ✅（Skiav19+） |
 
     **精度+填充的推荐写法**：
 
     ```erb
     #DIMF PI = 3.14159265
 
-    ; ❌ {} 无法控制精度
-    PRINTFORML {PI}              ; → 3.14159265（默认格式）
+    ; {} 内浮点默认走 double.ToString()，本身没有精度参数
+    PRINTFORML {PI}                          ; → 3.14159265（默认格式）
 
-    ; ✅ TOSTRF + % 替换：精度+右对齐填充
-    PRINTFORML %TOSTRF(PI, "F2"),10%    ; → "      3.14"
+    ; ✅ 推荐：TOSTRF 返回值 + {}：精度+右对齐填充
+    PRINTFORML {TOSTRF(PI, "F2"),10}         ; → "      3.14"
 
-    ; ✅ TOSTRF + % 替换：精度+左对齐填充
-    PRINTFORML %TOSTRF(PI, "F2"),10,LEFT% ; → "3.14      "
+    ; ✅ 推荐：TOSTRF 返回值 + {}：精度+左对齐填充
+    PRINTFORML {TOSTRF(PI, "F2"),10,LEFT}    ; → "3.14      "
 
-    ; ✅ @"..." 内部也可以使用
+    ; ✅ 兼容写法：旧的 %…% 定界符同样可用
+    PRINTFORML %TOSTRF(PI, "F2"),10%         ; → "      3.14"
+
+    ; ✅ @"..." 内部也可以使用（兼容写法示例）
     PRINTS @"%TOSTRF(PI, "F2"),10%"
     ```
 
-    **原理**：`%expr,width,LEFT%` 的 `FormatPercent` 接受任何字符串表达式作为第一个参数，因此 `TOSTRF(PI, "F2")` 的返回值可以直接作为 `%...%` 的输入，同时享受填充和对齐功能。`FormatPercent` 还会正确处理全角字符宽度（通过 `LangManager.GetStrlenLang`），而 `FormatCurlyBrace` 的填充不考虑全角。
+    **原理**：Skiav19+ 起 `{}` 与 `%…%` 都按表达式静态类型分派格式化器。`TOSTRF(PI, "F2")` 的静态类型是 `String`，因此无论写在 `{}` 还是 `%…%` 里都走 `FormatPercent`，同样享受 `,位数`／`,LEFT` 填充，并正确处理全角字符宽度（`LangManager.GetStrlenLang`）；数值表达式则走 `FormatCurlyBrace`（`ToString()` + `.Length`）。
 
 ---
 
@@ -628,7 +661,7 @@ PRINTFORM Hello;World  ; 输出 "Hello;World"（; 是 FORM 字符串的一部分
 `STRFORM` 函数接受一个字符串参数，将其作为 FORM 字符串展开：
 
 ```erb
-#DIMS FORM_STR = "名字是%NAME:0%，数值是{A}"
+#DIMS FORM_STR = "名字是{NAME:0}，数值是{A}"
 RESULTS = STRFORM(FORM_STR)
 ```
 
@@ -660,8 +693,8 @@ RESULTS = STRFORM(FORM_STR)
 StrFormWord (strs[] + SubWord[])
     │     strs: 静态文本片段
     │     SubWord: 动态替换点
-    │       ├─ CurlyBraceSubWord  → {} 整数插值
-    │       ├─ PercentSubWord     → %% 字符串替换
+    │       ├─ CurlyBraceSubWord  → {} 通用插值
+    │       ├─ PercentSubWord     → %% 兼容插值（与 {} 同一分派、语义等价）
     │       ├─ TripleSymbolSubWord → +++ 等三连符号
     │       └─ YenAtSubWord       → \@ 三元运算符
     │
@@ -669,14 +702,17 @@ StrFormWord (strs[] + SubWord[])
 StrForm (strs[] + AExpression[])
     │     将 SubWord 转为 AExpression（表达式节点）
     │     三连符号 → 预构建的 FunctionMethodTerm
-    │     {} → FormatCurlyBrace
-    │     %% → FormatPercent
+    │     {} / %% → 按表达式静态类型选 formatter：
+    │                 String          → FormatPercent（含全角宽度对齐）
+    │                 Integer／Float  → FormatCurlyBrace（数值 ToString()）
     │     \@ → FormatYenAt
     │
     ▼  StrForm.GetString()
 最终字符串
     │     交替拼接 strs[i] + terms[i].GetStrValue()
 ```
+
+`FromWordToken` 中 `CurlyBraceSubWord` 与 `PercentSubWord` 走同一张分派表：读取表达式静态类型（`GetEraType()`），`String` 挂 `FormatPercent`，`Integer`／`Float` 挂 `FormatCurlyBrace`；两者只在空表达式报错文案（`EmptyBrace`／`EmptyPer`）上不同。这一分派是 **Skiav19+（FRM-1）** 的 Skia 变体扩展，原版 Emuera 仍按定界符限定类型（`{}` 只收整数、`%%` 只收字符串）。
 
 ### FormStrEndWith — 终止条件枚举
 
@@ -750,6 +786,10 @@ Emuera 在兼容 eramaker 的基础上，逐步添加了：
 7. **`@"..."` 语法** — 让 FORM 语法能在表达式上下文中使用
 8. **STRFORM 函数** — 运行时 FORM 展开
 
+### Skia 变体的扩展（Skiav19+）
+
+9. **Skiav19：`{}` 与 `%%` 双定界符通用化（FRM-1）** — 两种定界符都接受任意表达式、按静态类型分派格式化器；`{}` 为第一标准，`%…%` 降为兼容兜底。这是 **Skia 变体** 的扩展，原版 Emuera 仍是「`{}` 只收整数、`%%` 只收字符串」。
+
 ### 设计哲学
 
 FORM 语法的演化体现了 ERABASIC 的核心设计哲学：**在命令语法的框架内，逐步添加表达式能力**。
@@ -773,7 +813,8 @@ FORM 语法的演化体现了 ERABASIC 的核心设计哲学：**在命令语法
 | `\@` 三元运算符中 `#` 被当作注释 | 不会，`#` 在 FORM 中是三元运算符分隔符 | 正常使用即可 |
 | `STR:0 = %RESULTS%` 在 eramaker 中行为不同 | eramaker 不展开 `%` | 用 `\%RESULTS\%` 兼容 |
 | 全角字符填充宽度不对 | 填充长度按系统编码字节数计算 | 了解 `LangManager` 的编码依赖 |
-| `{A,10}` 中 A 是字符串变量 | `{}` 只接受整数表达式 | 用 `%STR,10%` 代替 |
+| `%A % 100%` 取模报错 | `%…%` 顶层 `%` 仍是定界符，词法层把取模 `%` 截断 | 用 `{A % 100}`（推荐）；或 `%(A % 100)%` 绕开 |
+| `{字符串变量}` 在旧版报错 | 原版 Emuera／Skiav19 前 `{}` 只收整数表达式 | Skiav19+ 起直接写 `{字符串变量}`；旧版用 `%字符串变量%` |
 
 ---
 
@@ -782,13 +823,13 @@ FORM 语法的演化体现了 ERABASIC 的核心设计哲学：**在命令语法
 ```
 FORM 字符串语法（PRINTFORM 参数 / @"..." 内部）：
 
-  普通文本          → 原样输出
-  %字符串表达式%    → 替换为字符串值
-  %表达式,位数%     → 替换并右对齐填充
-  %表达式,位数,LEFT% → 替换并左对齐填充
-  {整数表达式}      → 求值并转为字符串
-  {表达式,位数}     → 转字符串并右对齐填充
-  {表达式,位数,LEFT} → 转字符串并左对齐填充
+  普通文本               → 原样输出
+  {任意表达式}           → 求值并转为字符串（第一标准；Skiav19+ 整数／浮点／字符串通用）
+  {表达式,位数}          → 转字符串并右对齐填充
+  {表达式,位数,LEFT}     → 转字符串并左对齐填充
+  %任意表达式%           → 兼容写法，与 {} 等价（旧式定界符／兜底；Skiav19+ 同样通用）
+  %表达式,位数%          → 兼容写法，替换并右对齐填充
+  %表达式,位数,LEFT%     → 兼容写法，替换并左对齐填充
   \@ 条件 ? 真 # 假 \@ → 条件为真输出真值，否则输出假值
   ***               → NAME:TARGET
   +++               → CALLNAME:MASTER

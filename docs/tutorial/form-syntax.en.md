@@ -20,10 +20,10 @@ FORM syntax is ERABASIC's **formatted string** mechanism — embedding variable 
 It's everywhere:
 
 ```erb
-PRINTFORM Name is %NAME% Money is {MONEY}
-STR:0 = %CALLNAME%'s attack power is {ATK}
-RESULTS = @"%NAME% has arrived!"
-CALLFORM FUNC_%TARGET%
+PRINTFORM Name is {NAME} Money is {MONEY}
+STR:0 = {CALLNAME}'s attack power is {ATK}
+RESULTS '= @"{NAME} has arrived!"
+CALLFORM FUNC_%TARGET%   ; old %…% style remains supported (equivalent to {TARGET})
 ```
 
 ### Two Contexts Where FORM Syntax Appears
@@ -39,44 +39,70 @@ Key difference: In command argument position, you write FORM strings directly �
 
 ## Basics: Variable Substitution
 
-### `%Variable%` — String Variable Substitution
+### `{Any Expression}` — First Standard (Skiav19+)
 
-Wrap a string variable name with `%` to substitute its value at runtime:
+Inside `{}` you can write **any expression**: integers, floats (Skia variant), strings, literals, function calls, expression ternaries, etc. It is evaluated at runtime and converted to a string:
 
 ```erb
 NAME:0 = Sato
-PRINTFORML Name is %NAME:0%
-; Output: Name is Sato
+A = 42
+COND = 1
+PRINTFORML Name is {NAME:0}
+PRINTFORML Target call name is {CALLNAME:TARGET}
+PRINTFORML Value is {A}
+PRINTFORML Result is {A * 2 + 10}
+PRINTFORML Literal is {"text"}
+PRINTFORML Verdict: {COND ? "yes" # "no"}
+; Output: Name is Sato / Value is 42 / Result is 94 / Literal is text / Verdict: yes
 ```
 
-You can write any **string expression** inside `%`:
+!!! tip "The expression ternary separator is `#`, not `:`"
+
+    In `{COND ? "yes" # "no"}`, `?` and `#` are the two delimiters of the expression ternary operator (same as `\@ condition ? true # false \@`). Writing C-style `? :` causes a syntax error in expression context.
+
+!!! note "Version boundary: `{}` accepts any expression only since Skiav19"
+
+    - **Skiav19+ (Skia variant, FRM-1)**: Both `{}` and `%…%` accept any expression; the engine dispatches the formatter by the expression's **static type** — `String` uses `FormatPercent` (with full-width width handling), `Integer`/`Float` use `FormatCurlyBrace` (numeric `ToString()`; floats use the default `double.ToString()`). The two are equivalent except for the empty-expression error message.
+    - **Before Skiav19**: `{}` accepted only numeric expressions (integer, plus float in earlier Skia variants); writing a string expression caused an error.
+    - **Original Emuera**: `{}` still accepts only integer expressions; writing a string expression causes an error.
+
+### `%…%` — Legacy Delimiter / Compatibility Fallback
+
+`%…%` is the legacy style; it remains supported and old scripts need no changes. Since Skiav19+ it is unified with `{}` as an any-expression interpolation (same static-type dispatch); the documentation keeps it only as a compatibility/reference form:
 
 ```erb
+PRINTFORML Name is %NAME:0%
 PRINTFORML %CALLNAME:TARGET%
 PRINTFORML %STR:0%
 PRINTFORML %TOSTR(A)%
 ```
 
-### `{Expression}` — Integer Expression Interpolation
+!!! warning "Compatibility statement (applies to every carrier)"
 
-Wrap an integer expression with `{}` to evaluate it at runtime and convert to string:
-
-```erb
-A = 42
-PRINTFORML Value is {A}
-PRINTFORML Result is {A * 2 + 10}
-PRINTFORML {(MONEY + 1000 - 600) * 5}
-```
-
-!!! note "`{}` must contain an integer expression"
-
-    The content inside `{}` is parsed as an **integer expression**. Writing a string expression will cause an error.
+    The dual-delimiter generalization above is an extension of the **Skia variant (Skiav19+)**; the original Emuera and other variants still have "`{}` integers only, `%%` strings only". Scripts using `{string}` or `%number%` are not portable to the original engine.
 
 ---
 
 ## Padding and Alignment
 
-### `%Variable,Width,Alignment%` — String Padding
+The width/alignment syntax is unchanged on both sides: `{any_expression,width,LEFT/RIGHT}` and `%any_expression,width,LEFT/RIGHT%` both work. New code should use `{}` uniformly.
+
+### `{Any Expression,Width,Alignment}` — First Standard
+
+```erb
+A = 123456
+STR:0 = abc
+PRINTFORML [{A}]              ; [123456]
+PRINTFORML [{A,10}]           ; [    123456]  (right-aligned)
+PRINTFORML [{A,10,LEFT}]      ; [123456    ]  (left-aligned)
+PRINTFORML [{A,2}]            ; [123456]      (width too small, displayed as-is)
+PRINTFORML [{STR:0}]          ; [abc]
+PRINTFORML [{STR:0,10}]       ; [       abc]  (right-aligned, padded with half-width spaces)
+PRINTFORML [{STR:0,10,LEFT}]  ; [abc       ]  (left-aligned)
+PRINTFORML [{STR:0,2}]        ; [abc]          (width too small, displayed as-is)
+```
+
+### `%Any Expression,Width,Alignment%` — Compatibility Form
 
 ```erb
 STR:0 = abc
@@ -86,15 +112,9 @@ PRINTFORML [%STR:0,10,LEFT%]  ; [abc       ]  (left-aligned)
 PRINTFORML [%STR:0,2%]        ; [abc]          (width too small, displayed as-is)
 ```
 
-### `{Expression,Width,Alignment}` — Integer Padding
+!!! note "Both forms share the same width algorithm"
 
-```erb
-A = 123456
-PRINTFORML [{A}]          ; [123456]
-PRINTFORML [{A,10}]       ; [    123456]  (right-aligned)
-PRINTFORML [{A,10,LEFT}]  ; [123456    ]  (left-aligned)
-PRINTFORML [{A,2}]        ; [123456]      (width too small, displayed as-is)
-```
+    A string placed in `{}` shares the same width algorithm as `%…%` (`LangManager.GetStrlenLang` in `FormatPercent`), so full-width behavior is identical; numeric width padding is equivalent on both sides (`ToString()` + `.Length`).
 
 ### Underlying Rules for Padding Length Calculation
 
@@ -131,8 +151,11 @@ In string expressions (such as `PRINTS` arguments, `+=` right-hand side), you ca
 
 ```erb
 ; ✅ Correct
+PRINTS @"{RESULTS} continues"
+STR:0 += @"{NAME} has arrived"
+
+; ✅ Compatibility form — %…% also works inside @"..."
 PRINTS @"%RESULTS% continues"
-STR:0 += @"%NAME% has arrived"
 
 ; ❌ Wrong — PRINTS doesn't accept bare FORM syntax
 PRINTS %RESULTS% continues
@@ -302,9 +325,10 @@ FORM syntax behaves differently in string assignment and initialization, which i
 The right side of a string variable assignment `=` is parsed using **FORM syntax**:
 
 ```erb
-STR:0 = %CALLNAME% arrived       ; ✅ %variable% substitution
-STR:0 = Amount is {MONEY}        ; ✅ {} integer interpolation
+STR:0 = {CALLNAME} arrived       ; ✅ {} interpolation (first standard)
+STR:0 = Amount is {MONEY}        ; ✅ {} interpolation
 STR:0 = \@ A>0 ? positive # negative \@  ; ✅ \@ ternary operator
+STR:0 = %CALLNAME% arrived       ; ✅ legacy %…% compatibility form (equivalent to {})
 ```
 
 Source location: `ArgumentBuilder.cs`, `SP_SET_ArgumentBuilder`. When `op == OperatorCode.Assignment`, it calls `LexicalAnalyzer.AnalyseFormattedString(st, FormStrEndWith.EoL, true)`.
@@ -392,18 +416,24 @@ else
     - `3.0` → `"3"` (integer part omits decimal point)
     - `0.0000001` → `"1E-07"` (very small values use scientific notation)
 
-    Use the `TOSTRF` function with `%` substitution when precision is needed (see "Combined Precision and Width Control" below).
+    Use the `TOSTRF` function directly inside `{}` when precision is needed (Skiav19+; the legacy `%…%` form also works — see "Combined Precision and Width Control" below).
 
 > **For the complete API documentation of TO series type conversion functions** (TOSTR / TOSTRF / TOINT / TOFLOAT parameter signatures, format strings, and example code), see [Values, Types & Variables — Type Conversion Functions](../Reference/TOSTR.en.md). This section only covers aspects directly related to FORM syntax.
 
 ### Cross-Reference with FORM Syntax
 
-| FORM Syntax | Original Behavior | Skia Extended Behavior |
+| FORM Syntax | Original Emuera Behavior | Skia Extended Behavior |
 |-------------|-------------------|----------------------|
 | `{integer expression}` | Integer → String | Unchanged |
 | `{float expression}` | ❌ Error | ✅ Float → String (default format) |
 | `{expression, width}` | Integer → String + padding | Float also supports padding |
+| `{string expression}` | ❌ Error (`{}` integers only) | ✅ (Skiav19+) String → String, width via `GetStrlenLang` |
 | `%string expression%` | String substitution | Unchanged |
+| `%numeric/float expression%` | ❌ Error ("%%中的表达式结果不是字符串") | ✅ (Skiav19+, compatibility fallback, equivalent to `{}`) |
+
+!!! warning "Version boundary (Skia variant extension)"
+
+    The new behaviors in the Skia column above are extensions of **Skiav19+ (FRM-1)**; the original Emuera and other variants still have "`{}` integers only, `%%` strings only". Scripts using `{string}` or `%number%` are not portable to the original engine.
 
 !!! tip "Combined Precision and Width Control"
 
@@ -413,29 +443,32 @@ else
     |------|--------|-------------|
     | Float → String (default precision) | `{PI}` | ✅ |
     | Float → String + padding | `{PI,10}` | ✅ |
-    | Float → String (specified precision) | `TOSTRF(PI, "F2")` | ✅ |
-    | Float → String (specified precision + padding) | `%TOSTRF(PI, "F2"),10%` | ✅ |
-    | Float → String (specified precision + padding + left align) | `%TOSTRF(PI, "F2"),10,LEFT%` | ✅ |
+    | Float → String (specified precision) | `{TOSTRF(PI, "F2")}` | ✅ (inside `{}` since Skiav19+; use `%TOSTRF(PI, "F2")%` on older builds) |
+    | Float → String (specified precision + padding) | `{TOSTRF(PI, "F2"),10}` | ✅ (Skiav19+) |
+    | Float → String (specified precision + padding + left align) | `{TOSTRF(PI, "F2"),10,LEFT}` | ✅ (Skiav19+) |
 
     **Recommended patterns for precision + padding**:
 
     ```erb
     #DIMF PI = 3.14159265
 
-    ; ❌ {} cannot control precision
-    PRINTFORML {PI}              ; → 3.14159265 (default format)
+    ; Floats in {} use the default double.ToString(); no precision parameter of its own
+    PRINTFORML {PI}                          ; → 3.14159265 (default format)
 
-    ; ✅ TOSTRF + % substitution: precision + right-aligned padding
-    PRINTFORML %TOSTRF(PI, "F2"),10%    ; → "      3.14"
+    ; ✅ Recommended: TOSTRF return value in {} — precision + right-aligned padding
+    PRINTFORML {TOSTRF(PI, "F2"),10}         ; → "      3.14"
 
-    ; ✅ TOSTRF + % substitution: precision + left-aligned padding
-    PRINTFORML %TOSTRF(PI, "F2"),10,LEFT% ; → "3.14      "
+    ; ✅ Recommended: precision + left-aligned padding
+    PRINTFORML {TOSTRF(PI, "F2"),10,LEFT}    ; → "3.14      "
 
-    ; ✅ Also works inside @"..."
+    ; ✅ Compatibility form: the legacy %…% delimiter also works
+    PRINTFORML %TOSTRF(PI, "F2"),10%         ; → "      3.14"
+
+    ; ✅ Also works inside @"..." (compatibility form example)
     PRINTS @"%TOSTRF(PI, "F2"),10%"
     ```
 
-    **How it works**: `FormatPercent` in `%expr,width,LEFT%` accepts any string expression as its first argument, so `TOSTRF(PI, "F2")`'s return value can be used directly as `%...%` input while enjoying padding and alignment. `FormatPercent` also correctly handles full-width character widths (via `LangManager.GetStrlenLang`), whereas `FormatCurlyBrace`'s padding does not account for full-width.
+    **How it works**: Since Skiav19+, both `{}` and `%…%` dispatch the formatter by static type. `TOSTRF(PI, "F2")` has static type `String`, so whether written in `{}` or `%…%` it goes through `FormatPercent`, getting `,width`/`,LEFT` padding and correct full-width character widths (via `LangManager.GetStrlenLang`); numeric expressions go through `FormatCurlyBrace` (`ToString()` + `.Length`).
 
 !!! warning "Current Limitations and Improvement Directions"
 
@@ -472,7 +505,7 @@ else
        - Pro: High generality, can reuse C# formatting
        - Con: Overlaps with existing `STRFORM` functionality
 
-    **Current recommendation**: Proposal 1 (extend `TOSTRF`), as it has minimal changes and is compatible with the existing `TOSTRF` + `%...%` workaround.
+    **Current recommendation**: Proposal 1 (extend `TOSTRF`), as it has minimal changes and is compatible with the existing `{TOSTRF(...)}` (Skiav19+) and `%TOSTRF(...)%` (compatibility) usage.
 
     > **Complete TO series function documentation**: [Values, Types & Variables — Type Conversion Functions](../Reference/TOSTR.en.md)
 
@@ -667,7 +700,7 @@ However, in `CALLFORM`'s function name part, `;` terminates function name parsin
 The `STRFORM` function accepts a string argument and expands it as a FORM string:
 
 ```erb
-#DIMS FORM_STR = "Name is %NAME:0%, value is {A}"
+#DIMS FORM_STR = "Name is {NAME:0}, value is {A}"
 RESULTS = STRFORM(FORM_STR)
 ```
 
@@ -699,8 +732,8 @@ Source String
 StrFormWord (strs[] + SubWord[])
     │     strs: static text fragments
     │     SubWord: dynamic replacement points
-    │       ├─ CurlyBraceSubWord  → {} integer interpolation
-    │       ├─ PercentSubWord     → %% string substitution
+    │       ├─ CurlyBraceSubWord  → {} generic interpolation
+    │       ├─ PercentSubWord     → %% compatibility interpolation (same dispatch, equivalent)
     │       ├─ TripleSymbolSubWord → +++ etc. triple symbols
     │       └─ YenAtSubWord       → \@ ternary operator
     │
@@ -708,14 +741,17 @@ StrFormWord (strs[] + SubWord[])
 StrForm (strs[] + AExpression[])
     │     Converts SubWords to AExpressions (expression nodes)
     │     Triple symbols → pre-built FunctionMethodTerm
-    │     {} → FormatCurlyBrace
-    │     %% → FormatPercent
+    │     {} / %% → pick formatter by expression static type:
+    │                 String          → FormatPercent (with full-width width handling)
+    │                 Integer／Float  → FormatCurlyBrace (numeric ToString())
     │     \@ → FormatYenAt
     │
     ▼  StrForm.GetString()
 Final String
     │     Alternately concatenates strs[i] + terms[i].GetStrValue()
 ```
+
+In `FromWordToken`, `CurlyBraceSubWord` and `PercentSubWord` go through the same dispatch table: read the expression's static type (`GetEraType()`), attach `FormatPercent` for `String` and `FormatCurlyBrace` for `Integer`/`Float`; the only difference is the empty-expression error text (`EmptyBrace`/`EmptyPer`). This dispatch is a **Skiav19+ (FRM-1)** Skia variant extension; the original Emuera still restricts types per delimiter (`{}` integers only, `%%` strings only).
 
 ### FormStrEndWith — Termination Condition Enum
 
@@ -789,6 +825,10 @@ Emuera added the following while maintaining eramaker compatibility:
 7. **`@"..."` syntax** — Enabling FORM syntax in expression contexts
 8. **STRFORM function** — Runtime FORM expansion
 
+### Skia Variant Extensions (Skiav19+)
+
+9. **Skiav19: `{}` and `%%` dual-delimiter generalization (FRM-1)** — Both delimiters accept any expression and dispatch the formatter by static type; `{}` is the first standard and `%…%` is demoted to a compatibility fallback. This is an extension of the **Skia variant**; the original Emuera still has "`{}` integers only, `%%` strings only".
+
 ### Design Philosophy
 
 The evolution of FORM syntax embodies ERABASIC's core design philosophy: **incrementally adding expression capabilities within the command syntax framework**.
@@ -812,7 +852,8 @@ This mixing creates the **deep coupling** between FORM syntax and the expression
 | `#` in `\@` ternary treated as comment | It's not; `#` is the ternary delimiter in FORM | Use normally |
 | `STR:0 = %RESULTS%` behaves differently in eramaker | eramaker doesn't expand `%` | Use `\%RESULTS\%` for compatibility |
 | Full-width character padding width is wrong | Padding length calculated by system encoding byte count | Understand `LangManager`'s encoding dependency |
-| `{A,10}` where A is a string variable | `{}` only accepts integer expressions | Use `%STR,10%` instead |
+| `%A % 100%` modulo fails | The top-level `%` of `%…%` is still a delimiter, so the lexer cuts off the modulo `%` | Use `{A % 100}` (recommended), or `%(A % 100)%` as a workaround |
+| `{string variable}` errors on old builds | Original Emuera / pre-Skiav19 `{}` accepts integer expressions only | Since Skiav19+ write `{string variable}` directly; on old builds use `%string variable%` |
 
 ---
 
@@ -822,12 +863,12 @@ This mixing creates the **deep coupling** between FORM syntax and the expression
 FORM String Syntax (PRINTFORM arguments / inside @"..."):
 
   Plain text            → Output as-is
-  %string_expression%   → Substitute with string value
-  %expression,width%    → Substitute with right-aligned padding
-  %expression,width,LEFT% → Substitute with left-aligned padding
-  {integer_expression}  → Evaluate and convert to string
+  {any_expression}      → Evaluate and convert to string (first standard; integers/floats/strings since Skiav19+)
   {expression,width}    → Convert to string with right-aligned padding
   {expression,width,LEFT} → Convert to string with left-aligned padding
+  %any_expression%      → Compatibility form, equivalent to {} (legacy delimiter / fallback; also generic since Skiav19+)
+  %expression,width%    → Compatibility form, substitute with right-aligned padding
+  %expression,width,LEFT% → Compatibility form, substitute with left-aligned padding
   \@ condition ? true # false \@ → Output true value if condition is true, false value otherwise
   ***                   → NAME:TARGET
   +++                   → CALLNAME:MASTER

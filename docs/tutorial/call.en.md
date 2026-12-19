@@ -240,16 +240,16 @@ Expression functions declared with `#FUNCTION` use `RETURNF` to return values. `
 ; Equivalent to RETURN A * 10
 ```
 
-!!! warning "% in RETURNFORM is a string substitution operator"
+!!! warning "% in RETURNFORM is a FORM interpolation delimiter"
 
-    In `RETURNFORM`, `%` is the FORM syntax string substitution operator, not the modulo operator.
-    `RETURNFORM A % 100` is parsed as `A ` + the value of variable `100`, not `A mod 100`.
+    In `RETURNFORM`, `%` is the FORM syntax `%…%` interpolation delimiter, not the modulo operator.
+    `RETURNFORM A % 100` is parsed as `A ` + the value of variable `100`, not `A mod 100`. To write modulo inside FORM, use the `{}` first standard, e.g. `RETURNFORM {A % 100}` (Skiav19+).
 
 !!! info "RETURNFORM returns an integer, not a string"
 
     `RETURNFORM` evaluation has two stages:
     
-    1. **FORM expansion**: Replace `%variable%` and `{expression}` with actual values, producing a string
+    1. **FORM expansion**: Replace expressions in `{}` or `%…%` with actual values, producing a string (`{}` first standard; both accept any expression since Skiav19+)
     2. **Re-parsing**: Lexically analyze and evaluate the expanded string as an **integer expression**
     
     The final result is written to `RESULT` (integer array). There is no `RETURNSFORM` instruction — to return a string, use `RESULTS = ...` followed by `RETURN`.
