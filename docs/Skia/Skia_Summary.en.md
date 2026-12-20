@@ -157,7 +157,7 @@
 ### ![](../assets/images/IconSK.webp)Fullscreen Mode (F11)
 !!! summary ""
 
-    Switch to fullscreen display with F11 key. Covers the start menu; moving the mouse to the top automatically shows the toolbar.
+    Switch to fullscreen display with the F11 key. Uses borderless maximization that fills the current monitor and covers the taskbar / Start menu area, but the window is no longer topmost (Alt-Tab or clicking other windows can cover the game normally; Skiav19.0.1+). Moving the mouse to the top automatically shows the toolbar.
 
 ### ![](../assets/images/IconEE.webp)![](../assets/images/IconSK.webp)Audio Processing (SoundTouch)
 !!! summary ""
@@ -927,6 +927,8 @@
     TEXT_BGC_ON
     TEXT_BGC_OFF
     ```
+
+    - Lines inside a filled `div` (`color` attribute with non-zero alpha) do not draw the `TEXT_BGC` line background on top (Skiav19.0.1+; divs without a fill / alpha 0 and ordinary lines are unchanged). See [TEXT_BGC](../Reference/TEXT_BGC.en.md)
 
 ### ![](../assets/images/IconSK.webp)SQL Parameterized Queries
 !!! summary ""

@@ -157,7 +157,7 @@
 ### ![](../assets/images/IconSK.webp)全画面モード (F11)
 !!! summary ""
 
-    F11キーでフルスクリーン表示に切り替え。開始メニューを覆い、マウスを上部に移動するとツールバーが自動表示される。
+    F11キーでフルスクリーン表示に切り替え。ボーダーレス最大化で現在のディスプレイを満たし、タスクバー／スタートメニュー領域を覆うが、ウィンドウは最前面に固定されない（Alt-Tab や他のウィンドウのクリックでゲームの上に正常に出られる；Skiav19.0.1+）。マウスを上部に移動するとツールバーが自動表示される。
 
 ### ![](../assets/images/IconEE.webp)![](../assets/images/IconSK.webp)オーディオ処理 (SoundTouch)
 !!! summary ""
@@ -927,6 +927,8 @@
     TEXT_BGC_ON
     TEXT_BGC_OFF
     ```
+
+    - 塗り付き `div`（`color` 属性のアルファ値が 0 でない）内の行は `TEXT_BGC` の行背景を重ねて描画しない（Skiav19.0.1+。`color` 省略・アルファ値 0 の div と通常行は従来どおり）。詳細は [TEXT_BGC](../Reference/TEXT_BGC.md)
 
 ### ![](../assets/images/IconSK.webp)SQL パラメータ化クエリ
 !!! summary ""

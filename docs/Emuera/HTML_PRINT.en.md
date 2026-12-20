@@ -181,7 +181,7 @@ A feature added in EM+EE. Content enclosed by `<div>` can be displayed in a spec
 - `size` attribute: Simplified `width` and `height`. Format: `size='width,height'`.
 - `rect` attribute: Simplified `xpos`, `ypos`, `width`, and `height`. Format: `rect='xpos,ypos,width,height'`.
 - `depth` attribute: The depth of the sub-area. Can be omitted. Negative means closer, positive means further.
-- `color` attribute: The background color of the sub-area. Can be omitted. The format is the same as the `color` attribute of the `<font>` tag.
+- `color` attribute: The background color of the sub-area. Can be omitted. The format is the same as the `color` attribute of the `<font>` tag. When this background color has a non-zero alpha, lines inside the div no longer draw the `TEXT_BGC` line background on top (Skiav19.0.1+ desktop Skia / Android 0.84.0+); omitting `color` or alpha 0 does not affect `TEXT_BGC`.
 
 - `display` attribute: The drawing format of the sub-area. Can be omitted.
     - `relative` (default): Draw at the current character position.

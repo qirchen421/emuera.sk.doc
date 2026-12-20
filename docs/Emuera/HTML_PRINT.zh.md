@@ -179,7 +179,7 @@ EM+EE中新增的功能。`<div>`可以在指定区域内显示包围的内容�
 - `size`属性：`width`和`height`的简化。格式：`size='width,height'`。  
 - `rect`属性：`xpos`、`ypos`、`width`和`height`的简化。格式：`rect='xpos,ypos,width,height'`。  
 - `depth`属性：子区域的深度。可省略。负数则靠前，正数则靠后。  
-- `color`属性：子区域的背景色。可省略。指定格式与`<font>`标签的`color`属性相同。  
+- `color`属性：子区域的背景色。可省略。指定格式与`<font>`标签的`color`属性相同。该背景色 alpha 值非 0 时，div 内的行不再叠加绘制 `TEXT_BGC` 行背景（Skiav19.0.1+ 桌面 Skia／Android 0.84.0+）；省略 `color` 或 alpha 值为 0 时不影响 `TEXT_BGC`。
 
 - `display`属性：子区域的绘制形式。可省略。  
     - `relative`（默认）：在当前文字位置绘制。  

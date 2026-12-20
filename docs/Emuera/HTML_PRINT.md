@@ -179,7 +179,7 @@ EM+EEで追加された機能です。`<div>`で囲った内容を指定した�
 - `size`属性：`width`と`height`の簡略化です。書式：`size='width,height'`。  
 - `rect`属性：`xpos`、`ypos`、`width`と`height`の簡略化です。書式：`rect='xpos,ypos,width,height'`。  
 - `depth`属性：サブエリアの奥行き。省略可。負数なら手前に，正数なら奥に。  
-- `color`属性：サブエリアの背景色。省略可。指定のフォーマットは`<font>`タグの`color`属性と同じです。  
+- `color`属性：サブエリアの背景色。省略可。指定のフォーマットは`<font>`タグの`color`属性と同じです。この背景色のアルファ値が0でない場合、div内の行には`TEXT_BGC`の行背景を重ねて描画しません（Skiav19.0.1+ デスクトップ Skia／Android 0.84.0+）。`color`を省略した場合やアルファ値が0の場合は`TEXT_BGC`に影響しません。
 
 - `display`属性：サブエリアの描画形式。省略可。  
     - `relative`（デフォルト）：今の文字位置で描画。  

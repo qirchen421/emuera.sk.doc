@@ -51,4 +51,4 @@ hide:
 [![CC BY-NC 4.0](assets/images/cc-by-nc-4.0.png)](https://creativecommons.org/licenses/by-nc/4.0/deed.en)
 
 ## Download
-[**Latest Version: Emuera_skiaV19_x64**](assets/files/Emuera_skiaV19_x64.zip)
+[**Latest Version: Emuera_skiaV19.0.1_x64**](assets/files/Emuera_skiaV19.0.1_x64.zip)

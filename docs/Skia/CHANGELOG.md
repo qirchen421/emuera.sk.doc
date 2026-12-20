@@ -4,6 +4,15 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [19.0.1] — 背景色付き HTML div 内の行で `TEXT_BGC` を重ねて描画しない（新版 INFO 枠の二重下地を解消）；F11 全画面の最前面固定を廃止
+
+### 修正
+
+- **背景を塗る div 内の行は `TEXT_BGC` を重ねない（MR!24）**：`color` 属性のアルファ値が 0 でない `<div>` を塗り済みの下地とみなし、その矩形内に落ちる div 子行には `TEXT_BGC` の行背景を描画しない。`color` を省略した div・アルファ値 0 の div と通常の行は従来どおり `TEXT_BGC` を使用し、`TEXT_BGC_ON` / `TEXT_BGC_OFF` の意味と ERB からの呼び出しは変わらない。**範囲**：デスクトップ Skia `Skiav19.0.1+` と Android `0.84.0+`（Xamarin 独立コピー）に反映済み。EWP フロントエンド（eraWire）は未対応
+- **F11 全画面の最前面固定を廃止（FS-1、デスクトップ専用）**：全画面はボーダーレス最大化に変更し、現在のディスプレイを満たしてタスクバー／スタートメニュー領域を覆うが、ウィンドウを最前面に固定しない（Alt-Tab や他のウィンドウのクリックでゲームの上に正常に出られる）。終了時は元のウィンドウ状態に復元。新しい設定項目は増えない
+- **修正：Android 端末の同期（MR!24）**：Android 0.84.0 で「塗り付き div 内の行は `TEXT_BGC` を重ねない」意味論を同期（Xamarin 独立コピー）
+- **Android バージョン**：`0.83.0` → `0.84.0`（versionCode 83 → 84、対応カーネル Skiav19.0.1）
+
 ## [19.0.0] — FORM 二重区切りの一般化（`{}` と `%…%` がどちらも任意の式を展開可能、`{}` 第一標準・`%…%` フォールバック）；`<b>`/`<i>` スタイル不反映を修正
 
 ### 追加

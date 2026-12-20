@@ -157,7 +157,7 @@
 ### ![](../assets/images/IconSK.webp)全屏模式 (F11)
 !!! summary ""
 
-    按 F11 键切换全屏显示。覆盖开始菜单，鼠标移至顶部时自动显示工具栏。
+    按 F11 键切换全屏显示。以无边框最大化铺满当前显示器并覆盖任务栏／开始菜单区域，但窗口不再置顶（Alt-Tab 或点击其他窗口可正常盖到游戏上方；Skiav19.0.1+）。鼠标移至顶部时自动显示工具栏。
 
 ### ![](../assets/images/IconEE.webp)![](../assets/images/IconSK.webp)音频处理 (SoundTouch)
 !!! summary ""
@@ -915,6 +915,8 @@
     TEXT_BGC_ON
     TEXT_BGC_OFF
     ```
+
+    - 填色 `div`（`color` 属性 alpha 值非 0）内的行不叠加绘制 `TEXT_BGC` 行背景（Skiav19.0.1+；无填充／alpha=0 的 div 与普通行不变）。详见 [TEXT_BGC](../Reference/TEXT_BGC.zh.md)
 
 ### ![](../assets/images/IconSK.webp)SQL 参数化查询
 !!! summary ""

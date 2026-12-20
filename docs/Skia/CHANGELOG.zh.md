@@ -4,6 +4,15 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [19.0.1] — 填色 HTML div 内的行不再叠加绘制 `TEXT_BGC` 行背景（消除新版 INFO 框体双层衬底）；F11 全屏去置顶
+
+### 修复
+
+- **填色 div 内行不叠加 `TEXT_BGC`（MR!24）**：`color` 属性 alpha 值非 0 的 `<div>` 视为已填充框体衬底，落在其矩形内的 div 子行不再绘制 `TEXT_BGC` 行背景；省略 `color` 或 alpha 值为 0 的 div 与普通行仍照常使用 `TEXT_BGC`，`TEXT_BGC_ON` / `TEXT_BGC_OFF` 语义与 ERB 调用未变。**范围**：桌面 Skia `Skiav19.0.1+` 与 Android `0.84.0+`（Xamarin 独立副本）已同步；EWP 前端（eraWire）未含
+- **F11 全屏去置顶（FS-1，桌面专用）**：全屏改为无边框最大化，仍铺满当前显示器并覆盖任务栏／开始菜单区域，但不再设置窗口置顶（Alt-Tab、点击其他窗口可正常盖到游戏上方）；退出时恢复原窗口状态；不新增配置项
+- **修复：Android 端同步（MR!24）**：Android 0.84.0 同步「填色 div 内行不叠加 `TEXT_BGC`」语义（Xamarin 独立副本）
+- **Android 版本**：`0.83.0` → `0.84.0`（versionCode 83 → 84，对应内核 Skiav19.0.1）
+
 ## [19.0.0] — FORM 双定界符通用化（`{}` 与 `%…%` 均可展开任意表达式，`{}` 第一标准、`%…%` 兜底）；修复 `<b>`/`<i>` 样式不生效
 
 ### 新增

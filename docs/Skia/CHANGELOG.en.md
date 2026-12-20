@@ -4,6 +4,15 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [19.0.1] — Lines inside a filled HTML div no longer draw `TEXT_BGC` on top (fixes the double-layered INFO frame background); F11 fullscreen no longer topmost
+
+### Fixed
+
+- **Lines inside a filled div skip `TEXT_BGC` (MR!24)**: a `<div>` whose `color` attribute has a non-zero alpha is treated as a filled frame background, and div child lines falling inside its rectangle no longer draw the `TEXT_BGC` line background. Divs with `color` omitted or alpha 0, and ordinary lines, still use `TEXT_BGC` as before; `TEXT_BGC_ON` / `TEXT_BGC_OFF` semantics and ERB calls are unchanged. **Scope**: desktop Skia `Skiav19.0.1+` and Android `0.84.0+` (Xamarin independent copy); the EWP frontend (eraWire) does not include it
+- **F11 fullscreen no longer topmost (FS-1, desktop only)**: fullscreen now uses borderless maximization; it still fills the current monitor and covers the taskbar / Start menu area, but no longer sets the window topmost (Alt-Tab or clicking other windows can cover the game normally). Exiting restores the previous window state; no new configuration options
+- **Fix: Android port sync (MR!24)**: Android 0.84.0 syncs the "lines inside a filled div do not draw `TEXT_BGC` on top" semantics (Xamarin independent copy)
+- **Android version**: `0.83.0` → `0.84.0` (versionCode 83 → 84, for kernel Skiav19.0.1)
+
 ## [19.0.0] — Dual-delimiter FORM generalization (`{}` and `%…%` both expand any expression; `{}` first standard, `%…%` fallback); fix `<b>`/`<i>` styles not applying
 
 ### Added

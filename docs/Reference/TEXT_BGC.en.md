@@ -24,10 +24,11 @@ hide:
     - The background is drawn as a rectangle spanning the full line width (`ClientWidth`) × line height (`LineHeight`)
     - The background is only drawn when the line contains actual text (empty lines are skipped)
     - The setting remains in effect until `TEXT_BGC_OFF` is called
+    - Lines inside a `<div>` (HTML_PRINT) whose `color` attribute has a non-zero alpha do not get the `TEXT_BGC` line background drawn on top, since the div already fills the background (Skiav19.0.1+ desktop Skia / Android 0.84.0+). Divs with `color` omitted or alpha 0, and ordinary lines, still use `TEXT_BGC` as before
 
 !!! warning "Note"
 
-    - The background color is applied at the **line** level. For per-character or span-level background colors, use HTML inline styles
+    - The background color is applied at the **line** level (except lines inside a `<div>` whose `color` attribute has a non-zero alpha). For per-character or span-level background colors, use HTML inline styles
     - Nesting (save/restore) is not supported. Setting a new color overwrites the previous one
 
 !!! example "Example"
