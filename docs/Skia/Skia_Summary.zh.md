@@ -585,6 +585,19 @@
     - `<img display="absolute-leftbottom">`：左下角绝对位置
     - `<img xpos="N">`：绝对位置指定时的 X 坐标
     - `<div display="absolute-lefttop">` / `<div display="absolute-leftbottom">`：扩展支持
+    - `<div display="row">`：横排容器（Skiav20+；直接子 `<div>` 自左向右并排，子盒 `xpos` 忽略、`ypos` 保留纵向偏移）
+
+### ![](../assets/images/IconSK.webp)`HTML_PRINT` 的 `<div>` 嵌套盒布局（Skiav20+）
+!!! summary ""
+
+    `<div>` 支持嵌套盒树（单次 `HTML_PRINT` 内最多 4 层）并进入文档流：
+
+    - 省略 `height` 时自动高度（内容行高＋padding/border，并与子块视觉底（含上下 `margin`）汇总取大值）
+    - 相对定位顶层 div 的视觉高超出锚定行时产生占位行（`max(1, ceil((盒高 − 1) / 行高))`），计入 `LINECOUNT`；`CLEARLINE` 先消化占位行
+    - `display='row'` 横排容器：直接子 `<div>` 自左向右并排，`gap` 控制横向间距（仅左值 `gap.Left` 生效）
+    - `margin` 为盒外距（上下进入占位、左右参与并排／盒位置）
+    - 横排相邻兄弟盒（`gap=0`、水平 margin=0、竖区间重叠）中间竖边只画一条单宽线；透明回退仅识别 `Color.Transparent` 精确值（`#00000000` 等不回退、共享线不画）
+    - 嵌套／row／占位／共享边详见 [HTML 标签语法](../tutorial/html-syntax.zh.md#auto-height-block-placeholder)
 
 ### ![](../assets/images/IconSK.webp)`FONTSTYLE` 的下划线·删除线（DotNet 同步）
 !!! summary ""

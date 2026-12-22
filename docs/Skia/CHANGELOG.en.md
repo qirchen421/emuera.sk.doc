@@ -4,6 +4,30 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [20.0.0] — HTML `<div>` nested box layout (box tree / auto height / block placeholders / shared borders in rows); headless entry default debug mode and `time.log` fix
+
+### Added
+
+- **HTML `<div>` nested box tree (E2-1)**: nesting `<div>` is supported within a single `HTML_PRINT` call (root = level 1, up to 4 levels; exceeding raises `NestedTag`, extra `</div>` raises `UnexpectedCloseTag`, unclosed raises `TagIsNotClosed`, missing `width` raises `NotSetAttribute`). A nested child box's `xpos`/`ypos` are relative to the parent's content box.
+- **Auto height and block placeholders**: when `height` is omitted the box auto-sizes (content lines × line height + padding/border, also aggregated with the visual bottom of child blocks including top/bottom `margin`, taking the larger value). The visual height of a relatively positioned top-level div enters the document flow; placeholder rows `max(1, ceil((boxHeight − 1) / lineHeight))` are counted in `LINECOUNT` (`CLEARLINE` consumes placeholders first; they materialize into empty-text logical lines before waiting for input). Line-by-line equivalent to the old `HTML_PRINTL_ROWS` blank-line pattern.
+- **`display='row'` container and `gap`**: direct child `<div>` boxes lay out left to right in document order (child `xpos` ignored, `ypos` kept as a vertical offset); adds `gap` (1–4 values parsed like `margin`; horizontal spacing uses only the left value `gap.Left`; when `gap > 0` adjacent child boxes do not share borders).
+- **Shared adjacent borders in rows (E2-2)**: between adjacent direct sibling boxes of a `display='row'` container (`gap.Left==0`, adjacent horizontal margins 0, overlapping vertical ranges) only one vertical border is drawn (width/color from the thicker side, left on a tie; the non-owner yields only in the overlap). Transparent fallback recognizes only the exact `Color.Transparent` value (`#00000000` and other alpha=0 colors do not fall back; the shared line is not drawn).
+- **EWP and legacy frontend compatibility**: `spans.children` recursively emits nested divs (≤4 levels, optional `shared` for child boxes on a shared edge); legacy `legacy.line` flattens nested/row lines (single-level old divs remain byte-identical).
+- **Headless entry default debug mode (WF-5 E1)**: the standalone `Emuera.Headless` entry now defaults to `DebugMode=true` (`[IF_DEBUG]` / `;#;` / `IS_DEBUG()` / `DEBUGPRINT*` active), aligned with desktop `--ewp-headless`; desktop GUI behavior is unchanged.
+- **Android 0.85.0 sync (SKIAX-1)**: the independent SkiaX copy syncs E2 div capabilities (box tree / auto height / block placeholders / row / shared borders / `gap`) and `IsInsideDiv` inline drawing adaptation; **Android version**: `0.84.0` → `0.85.0` (versionCode 84 → 85, for kernel Skiav20); Android real-device testing pending.
+
+### Changed
+
+- **`margin` is now a CSS-style outer margin (Changed)**: the previous inward behavior that subtracted from content width is replaced by an outer margin (top/bottom enter block placeholders; left/right affect row layout and box position); production ERBs have no `margin=` usage, external scripts using `margin` should be rechecked against the new semantics.
+
+### Fixed
+
+- **Loading time log `time.log` was always 0 bytes (WF-5 E2)**: the file stream previously declared inside `if (Config.DisplayReport)` in `EmueraConsole.Initialize` was released at block exit and never flushed; it now lives for the whole method with `try/finally` Flush/Dispose (covering the `process.Initialize` failure early return and exceptions). With `DISPLAY LOADING REPORT:YES`, `Init:Start`…`Init:End` are written correctly.
+
+### Verification (summary)
+
+- `dotnet build Emuera.sln -c Debug --no-incremental`: 0 error / 978 warning (matches clean baseline); desktop real-device smoke SMOKE-1: 36 PASS + 1 observation (transparent border limitation, not promised) out of 37, 0 FAIL; headless fixtures confirmed `[IF_DEBUG]`/`;#;` lines and `time.log` (600 B / 23 lines). Unverified: Android real device, desktop WF-5 regression, `process.Initialize` failure early-return path (static argument).
+
 ## [19.0.1] — Lines inside a filled HTML div no longer draw `TEXT_BGC` on top (fixes the double-layered INFO frame background); F11 fullscreen no longer topmost
 
 ### Fixed

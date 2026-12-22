@@ -4,6 +4,30 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [20.0.0] — HTML `<div>` ネストボックスレイアウト（ボックスツリー／自動高さ／ブロック占有／横並び隣接枠線共有）；ヘッドレス入口の既定デバッグモードと `time.log` 修正
+
+### 追加
+
+- **HTML `<div>` ネストボックスツリー（E2-1）**：1 回の `HTML_PRINT` 呼び出し内で `<div>` の入れ子に対応（ルート＝第 1 層、最大 4 層。超過は `NestedTag`、余分な `</div>` は `UnexpectedCloseTag`、フレーム末尾の未閉じは `TagIsNotClosed`、`width` 省略は `NotSetAttribute`）。入れ子の子ボックスの `xpos`/`ypos` は親の内容ボックス基準。
+- **自動高さとブロック占有**：`height` 省略時は自動で高さを決定（内容行数×行高＋padding/border、および子ブロックの視覚的下端（上下 `margin` 含む）との大きい方）。相対配置の最上位 div の視覚的な高さは文書フローに入り、占有行 `max(1, ceil((ボックス高さ − 1) / 行高さ))` を `LINECOUNT` に算入（`CLEARLINE` が先に占有行を消費、入力待ち前に空テキスト論理行へ実体化）。旧 `HTML_PRINTL_ROWS` の空行補完と行単位で等価。
+- **`display='row'` 横並びコンテナと `gap`**：直接の子 `<div>` を文書順に左から右へ並べる（子ボックスの `xpos` は無視、`ypos` は保持）。`gap` を追加（1～4 値は `margin` と同じ解析、水平間隔には左値 `gap.Left` のみ使用；`gap > 0` で隣接子ボックスは枠線を共有しない）。
+- **横並び隣接枠線の共有（E2-2）**：`display='row'` の隣接する直接兄弟ボックス（`gap.Left==0`、隣接水平 margin が 0、縦区間が重なる）の間の縦線は 1 本だけ描画（幅・色は太い側、同幅なら左；非保持側は重なり区間のみ譲る）。透明フォールバックは `Color.Transparent` の完全一致値のみ（`#00000000` などは非フォールバックで共有線は描かれない）。
+- **EWP と旧フロントエンド互換**：`spans.children` はネスト div を再帰出力（≤4 層、共有枠線の子は任意で `shared`）；旧 FE の `legacy.line` はネスト/row 行を扁平化（単層の旧 div は逐バイト不変）。
+- **ヘッドレス入口の既定デバッグモード（WF-5 E1）**：独立ヘッドレス入口 `Emuera.Headless` は既定で `DebugMode=true`（`[IF_DEBUG]`／`;#;`／`IS_DEBUG()`／`DEBUGPRINT*` が有効）。デスクトップ `--ewp-headless` と揃え、デスクトップ GUI の動作は不変。
+- **Android 0.85.0 同期（SKIAX-1）**：SkiaX 独立コピーに E2 の div 機能（ボックスツリー／自動高さ／ブロック占有／row／共有枠線／`gap`）と `IsInsideDiv` 行内描画対応を同期；**Android バージョン**：`0.84.0` → `0.85.0`（versionCode 84 → 85、対応カーネル Skiav20）；Android 実機は未検証。
+
+### 変更
+
+- **`margin` を CSS 式の外側余白に変更（Changed）**：従来の内側へ食い込む／内容幅から差し引く扱いを廃止し、上下はブロック占有、左右は並びやボックス位置に影響する外側余白へ。本家 ERB に `margin=` の使用はなく、外部スクリプトは新意味論での確認が必要。
+
+### 修正
+
+- **読み込み時間ログ `time.log` が常に 0 バイト（WF-5 E2）**：`EmueraConsole.Initialize` で `if (Config.DisplayReport)` ブロック内にあったファイルストリームがブロック終了で解放され Flush もされなかった問題を、メソッドスコープの生存期間＋`try/finally` の Flush/Dispose（`process.Initialize` 失敗の早期 return と例外も対象）に修正。`DISPLAY LOADING REPORT:YES` で `Init:Start`…`Init:End` が正常に出力される。
+
+### 検証（概要）
+
+- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（クリーンなベースラインと一致）；デスクトップ実機スモーク SMOKE-1 は 37 ケース中 36 PASS＋1 観察（透明枠線の制限、非保証）、0 FAIL；ヘッドレス治具で `[IF_DEBUG]`/`;#;` 行と `time.log`（600 B／23 行）を確認。未検証：Android 実機、デスクトップ WF-5 回帰、`process.Initialize` 失敗早期 return（静的論証）。
+
 ## [19.0.1] — 背景色付き HTML div 内の行で `TEXT_BGC` を重ねて描画しない（新版 INFO 枠の二重下地を解消）；F11 全画面の最前面固定を廃止
 
 ### 修正

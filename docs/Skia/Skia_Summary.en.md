@@ -586,6 +586,19 @@
     - `<img display="absolute-leftbottom">`: Bottom-left absolute position
     - `<img xpos="N">`: X coordinate for absolute positioning
     - `<div display="absolute-lefttop">` / `<div display="absolute-leftbottom">`: Extended support
+    - `<div display="row">`: Row container (Skiav20+; direct child `<div>` boxes lay out left to right; child `xpos` is ignored, `ypos` is kept as a vertical offset)
+
+### ![](../assets/images/IconSK.webp)`HTML_PRINT` `<div>` Nested Box Layout (Skiav20+)
+!!! summary ""
+
+    `<div>` supports a nested box tree (up to 4 levels within a single `HTML_PRINT` call) and enters the document flow:
+
+    - When `height` is omitted, auto height (content line height + padding/border, aggregated with the visual bottom of child blocks including top/bottom `margin`, taking the larger value)
+    - When the visual height of a relatively positioned top-level div exceeds its anchor line, placeholder rows (`max(1, ceil((boxHeight − 1) / lineHeight))`) are generated and counted in `LINECOUNT`; `CLEARLINE` consumes placeholder rows first
+    - `display='row'` container: direct child `<div>` boxes lay out left to right, `gap` controls horizontal spacing (only the left value `gap.Left` applies)
+    - `margin` is an outer margin (top/bottom enter placeholders; left/right affect layout and box position)
+    - Between adjacent sibling boxes in a row (`gap=0`, horizontal margin=0, overlapping vertical ranges) only one single-width vertical line is drawn; transparent fallback recognizes only the exact `Color.Transparent` value (`#00000000` etc. do not fall back and the shared line is not drawn)
+    - See [HTML Tag Syntax](../tutorial/html-syntax.en.md#auto-height-block-placeholder) for nesting / row / placeholders / shared borders
 
 ### ![](../assets/images/IconSK.webp)`FONTSTYLE` Underline & Strikethrough (DotNet Sync)
 !!! summary ""

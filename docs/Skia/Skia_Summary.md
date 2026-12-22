@@ -586,6 +586,19 @@
     - `<img display="absolute-leftbottom">`：左下角絶対位置
     - `<img xpos="N">`：絶対位置指定時のX座標
     - `<div display="absolute-lefttop">` / `<div display="absolute-leftbottom">`：拡張対応
+    - `<div display="row">`：横並びコンテナ（Skiav20+。直接の子 `<div>` を左から右へ並べ、子ボックスの `xpos` は無視、`ypos` は保持）
+
+### ![](../assets/images/IconSK.webp)`HTML_PRINT` の `<div>` ネストボックスレイアウト（Skiav20+）
+!!! summary ""
+
+    `<div>` はネストしたボックスツリー（1 回の `HTML_PRINT` 内で最大 4 層）を使え、文書フローに入る：
+
+    - `height` 省略時は自動高さ（内容行高＋padding/border、子ブロックの視覚的下端（上下 `margin` 含む）と比較して大きい方）
+    - 相対配置の最上位 div の視覚的な高さがアンカー行を超えると占有行（`max(1, ceil((ボックス高さ − 1) / 行高さ))`）が生じ、`LINECOUNT` に算入される。`CLEARLINE` は先に占有行を消費
+    - `display='row'` 横並びコンテナ：直接の子 `<div>` を左から右へ並べ、`gap` が水平間隔を制御（左値 `gap.Left` のみ有効）
+    - `margin` は外側余白（上下は占有行、左右は並びやボックス位置に影響）
+    - 横並びの隣接兄弟ボックス（`gap=0`、水平 margin=0、縦区間が重なる）の間の縦線は 1 本の単幅線のみ；透明フォールバックは `Color.Transparent` の完全一致値のみ（`#00000000` などはフォールバックせず共有線は描かれない）
+    - ネスト／row／占有／共有枠線の詳細は [HTML タグ構文](../tutorial/html-syntax.md#auto-height-block-placeholder)
 
 ### ![](../assets/images/IconSK.webp)`FONTSTYLE`の下線・取り消し線（DotNet同期）
 !!! summary ""

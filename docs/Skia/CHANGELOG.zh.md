@@ -4,6 +4,30 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [20.0.0] — HTML `<div>` 嵌套盒布局（嵌套盒树／自动高度／块占位／横排相邻边框共享）；无头入口默认调试模式与 `time.log` 修复
+
+### 新增
+
+- **HTML `<div>` 嵌套盒树（E2-1）**：单次 `HTML_PRINT` 提交内支持 `<div>` 嵌套（根＝第 1 层，最多 4 层；超限 `NestedTag`，多余 `</div>` `UnexpectedCloseTag`，帧尾未闭合 `TagIsNotClosed`，缺 `width` `NotSetAttribute`）。嵌套子盒的 `xpos`/`ypos` 相对父内容框定位。
+- **自动高度与块占位**：省略 `height` 时自动撑高（内容行数×行高＋padding/border，并与子块视觉底（含上下 `margin`）汇总取大值）；相对定位顶层 div 的视觉高进入文档流，占位行 `max(1, ceil((盒高 − 1) / 行高))` 计入 `LINECOUNT`（`CLEARLINE` 先消化占位行；等待输入前物化为空文本逻辑行）；旧 `HTML_PRINTL_ROWS` 补空行写法逐行等价。
+- **`display='row'` 横排容器与 `gap`**：直接子 `<div>` 按文档顺序自左向右并排（子盒 `xpos` 忽略、`ypos` 保留纵向偏移）；新增 `gap`（1～4 值解析同 `margin`，横向间距只用左值 `gap.Left`；`gap > 0` 时相邻子盒不共享边框）。
+- **横排相邻边框共享（E2-2）**：`display='row'` 容器内相邻直接兄弟盒（`gap.Left==0`、相邻水平 margin 为 0、竖区间重叠）的中间竖边只画一条（宽/色取较宽侧、等宽取左；非持有侧仅在重叠区让位）；透明回退只识别 `Color.Transparent` 精确值（`#00000000` 等其它 alpha=0 不回退、共享线不画）。
+- **EWP 与旧前端兼容**：`spans.children` 递归输出嵌套 div（≤4 层，共享边子盒可选 `shared`）；旧 FE `legacy.line` 对嵌套/row 行走扁平回退（单层旧 div 逐字节不变）。
+- **无头入口默认调试模式（WF-5 E1）**：独立无头入口 `Emuera.Headless` 默认 `DebugMode=true`（`[IF_DEBUG]`／`;#;`／`IS_DEBUG()`／`DEBUGPRINT*` 生效），与桌面 `--ewp-headless` 对齐；桌面 GUI 行为不变。
+- **Android 0.85.0 端同步（SKIAX-1）**：SkiaX 独立副本同步 E2 div 能力（盒树／自动高度／块占位／row／共享边／`gap`）与 `IsInsideDiv` 行内绘制适配；**Android 版本**：`0.84.0` → `0.85.0`（versionCode 84 → 85，对应内核 Skiav20）；Android 实机待验证。
+
+### 变更
+
+- **`margin` 改为 CSS 式盒外距（Changed）**：由「向内挤占、从内容宽扣减」改为盒外距（上下进入块占位、左右影响并排与盒位置）；生产 ERB 无 `margin=` 用法，仓外脚本需按新语义核对。
+
+### 修复
+
+- **加载耗时日志 `time.log` 恒为 0 字节（WF-5 E2）**：`EmueraConsole.Initialize` 中原在 `if (Config.DisplayReport)` 块内即释放且未 Flush 的文件流改为方法级生命周期，并以 `try/finally` Flush/Dispose（覆盖 `process.Initialize` 失败早退与异常路径）；`DISPLAY LOADING REPORT:YES` 下正常写出 `Init:Start`…`Init:End`。
+
+### 验证（概要）
+
+- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（与干净基线一致）；桌面实机冒烟 SMOKE-1 37 用例 36 PASS＋1 观察（透明边限制，不承诺）、0 FAIL；无头夹具复核 `[IF_DEBUG]`/`;#;` 行与 `time.log`（600 B／23 行）通过。未验：Android 实机、桌面 WF-5 回归、`process.Initialize` 失败早退路径（静态论证）。
+
 ## [19.0.1] — 填色 HTML div 内的行不再叠加绘制 `TEXT_BGC` 行背景（消除新版 INFO 框体双层衬底）；F11 全屏去置顶
 
 ### 修复
