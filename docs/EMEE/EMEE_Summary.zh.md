@@ -197,7 +197,7 @@ Neo_Kesha 氏新增
     - `HTML_PRINT` 添加 `<clearbutton>` 标签。`<clearbutton>` 标签包围的内容不会被按钮化（`title`、`pos`属性的功能仍然有效）
         - 属性`notooltip`为`true`时，同时将按钮的`title`属性无效化
     - 在设置 `HTML_PRINT` 的 `<img>`、`<shape>` 的标签属性 `width`、`height`、`ypos`、`param` 时，在数值后添加 `px`（不区分大小写）则使数值被识别为像素数而不是字体大小的百分比。
-    - `HTML_PRINT` 添加 `<div>` 标签。能够将 `<div>` 包围的内容将显示到指定范围的区域。`<div>` 不支持嵌套。可以与其它标签同时使用。
+    - `HTML_PRINT` 添加 `<div>` 标签。能够将 `<div>` 包围的内容将显示到指定范围的区域。`<div>` 不支持嵌套（原版 EM+EE 规格；桌面 Skia 引擎 `1e554be8` 起支持单次提交内最多 4 层嵌套，见 [HTML 标签语法](../tutorial/html-syntax.zh.md)）。可以与其它标签同时使用。
         - `width` 属性：子区域的宽度。像 `<img>`、`<shape>` 标签一样タグ可以用 `px` 和字体大小的百分比来设定。
         - `height` 属性：子区域的高度。像 `<img>`、`<shape>` 标签一样タグ可以用 `px` 和字体大小的百分比来设定。
         - `xpos` 属性：子区域的高度距离当前位置的水平方向距离。可省略。负数左移，正数右移。像 `<img>`、`<shape>` 标签一样タグ可以用 `px` 和字体大小的百分比来设定。

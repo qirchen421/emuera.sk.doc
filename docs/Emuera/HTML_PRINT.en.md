@@ -172,7 +172,7 @@ A feature added in EM+EE. `<clearbutton>` makes the enclosed portion's button st
 - If the `notooltip` attribute is `true`, the button's `title` attribute is also invalidated.
 
 ### `div`
-A feature added in EM+EE. Content enclosed by `<div>` can be displayed in a specified area. `<div>` does not support nested structures. It can be used with other tags. The Skia variant also supports the self-closing empty sub-area form `<div width='200px' ... />`, which needs no `</div>`; `width` is still a required attribute.
+A feature added in EM+EE. Content enclosed by `<div>` can be displayed in a specified area. In original Emuera / EM+EE and early Skia variants, `<div>` does not support nested structures; since desktop Skia engine `1e554be8` and later (unreleased commit after Skiav19.0.1), `<div>` nesting is supported within a single `HTML_PRINT` call, up to 4 levels (exceeding it raises `<div> tag is being nested`), and a nested child box's `xpos`/`ypos` are relative to the parent's content box. It can be used with other tags. The Skia variant also supports the self-closing empty sub-area form `<div width='200px' ... />`, which needs no `</div>`; `width` is still a required attribute.
 
 - `width` attribute: The width of the sub-area. Can be specified in `px` or as a percentage of the font size, like `<img>` and `<shape>` tags.
 - `height` attribute: The height of the sub-area. Can be specified in `px` or as a percentage of the font size, like `<img>` and `<shape>` tags.
@@ -186,8 +186,9 @@ A feature added in EM+EE. Content enclosed by `<div>` can be displayed in a spec
 - `display` attribute: The drawing format of the sub-area. Can be omitted.
     - `relative` (default): Draw at the current character position.
     - `absolute`: Draw at a fixed position in the window, does not move even when scrolling. `(0, 0)` is the bottom left of the window, `ypos` is positive in the upward direction.
+    - `row`: Row container. Direct child `<div>` boxes are laid out left to right; child `xpos` is ignored and `ypos` is kept as a vertical offset (desktop Skia engine `1e554be8` and later, unreleased).
 
-- `margin` attribute: The margin area for all four sides of the sub-area. Can be omitted.
+- `margin` attribute: The margin area for all four sides of the sub-area (distance outside the box: top/bottom enter the block placeholder; left/right affect row layout and box position). Can be omitted.
     - `margin='all'`: Apply `all` to all four sides. Both `px` and font size percentage are acceptable.
     - `margin='leftRight,topBottom'`: Apply `leftRight` to top and bottom, `leftRight` to left and right. Both `px` and font size percentage are acceptable.
     - `margin='top,leftRight,bottom'`: Apply `top` to top, `leftRight` to left and right, `bottom` to bottom. Both `px` and font size percentage are acceptable.
@@ -195,13 +196,16 @@ A feature added in EM+EE. Content enclosed by `<div>` can be displayed in a spec
 
 - `padding` attribute: The padding area for all four sides of the sub-area. Can be omitted. The format is the same as the `margin` attribute.
 - `border` attribute: The border width of the sub-area. Can be omitted. The format is the same as the `margin` attribute.
-- `bcolor` attribute: The border color of the sub-area. Can be omitted. The format is similar to the `margin` attribute, but the color format is the same as the `color` attribute of the `<font>` tag.
+- `bcolor` attribute: The border color of the sub-area. Can be omitted. The format is similar to the `margin` attribute, but the color format is the same as the `color` attribute of the `<font>` tag. When adjacent child boxes share a border, the transparent fallback recognizes only the exact `Color.Transparent` value: other alpha=0 colors such as `bcolor='#00000000'` do not trigger the fallback, and the shared middle line is not drawn.
+- `gap` attribute: Horizontal gap between adjacent child boxes in a row container (`display='row'`). Parsed like `margin` (1–4 values); only the left value `gap.Left` sets the horizontal gap and other direction values do not affect layout; when `gap > 0`, adjacent child boxes do not share borders (desktop Skia engine `1e554be8` and later, unreleased).
 
 - `radius` attribute: The rounding of the outer corners of the sub-area's border (radius). Can be omitted.
     - `radius='all'`: Apply `all` to all four corners. Both `px` and font size percentage are acceptable.
     - `radius='ltRb,rtLb'`: Apply `ltRb` to top-left and bottom-right, `rtLb` to top-right and bottom-left. Both `px` and font size percentage are acceptable.
     - `radius='lt,rtLb,rb'`: Apply `lt` to top-left, `rtLb` to top-right and bottom-left, `rb` to bottom-right. Both `px` and font size percentage are acceptable.
     - `radius='lt,rt,rb,lb'`: Apply `lt` to top-left, `rt` to top-right, `rb` to bottom-right, `lb` to bottom-left. Both `px` and font size percentage are acceptable.
+
+**Layout notes (desktop Skia engine `1e554be8` and later, unreleased commit after Skiav19.0.1)**: When `height` is omitted, it auto-sizes from content (`childLineCount × lineHeight + paddingTop/Bottom + borderTop/Bottom`; stretched by child blocks when nested or in a row). The div's visual height enters the document flow; placeholder rows count in `LINECOUNT`, and `CLEARLINE` consumes placeholder rows first. The vertical border between adjacent row child boxes is drawn only once (width from the thicker side, left on a tie; color from the thicker side, left on a tie; transparent fallback recognizes only the exact `Color.Transparent` value). In the Skia variant, `radius` is parsed and echoed back only; `<div>` drawing does not use it. See the `<div>` section of [HTML Tag Syntax](../tutorial/html-syntax.en.md) for full rules and examples.
 
 
 ### Character References

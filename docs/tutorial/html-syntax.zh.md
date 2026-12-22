@@ -232,15 +232,32 @@ INPUTS
 <div width='～' height='～' xpos='～' ypos='～' display='～' color='～' ...>内容</div>
 ```
 
-`<div>` 不支持嵌套结构。可与其他标签组合使用。
+可与其他标签组合使用。
+
+!!! note "嵌套（桌面 Skia 引擎开发版：尚未发版）"
+
+    - **原版 Emuera / EM+EE 以及早期 Skia 变体**：`<div>` 不支持嵌套结构，嵌套写法会解析失败。
+    - **桌面 Skia 引擎 `1e554be8` 起（Skiav19.0.1 之后的未发版提交）**：单次 `HTML_PRINT` 提交内支持 `<div>` 嵌套。根 `<div>` 计为第 1 层，**最多 4 层**；在第 4 层内再开 `<div>` 会报运行时错误 `<div>嵌套了自身`。
+    - 嵌套子盒的 `xpos`/`ypos` 相对**父 div 的内容框**（父盒内缩 border/padding 后、子盒所在子行的行顶）定位。
+    - 跨多次 `HTML_PRINT` 调用保持未闭合的容器**不支持**；Android（SkiaX）尚未同步此能力。
+
+    嵌套与闭合错误对照：
+
+    | 写法 | 结果 |
+    |------|------|
+    | 1～4 层嵌套，且在同一次 `HTML_PRINT` 提交内闭合 | ✅ 正常 |
+    | 第 5 层嵌套 | 运行时错误：`<div>嵌套了自身` |
+    | 多余的 `</div>`（当前没有打开的 `<div>`） | 运行时错误：`</div>之前没有<div>` |
+    | 未闭合的 `<div>` | 运行时错误：`存在没有结尾的标签` |
+    | 省略 `width` | 运行时错误：`<div>标签没有设定width属性` |
 
 Skia 变体支持 `<div width='200px' ... />` 的空子区域写法，无需 `</div>` 闭合；此时 `width` 仍为必需属性。
 
 !!! warning "必需属性"
 
-    `width` 为**必需属性**，省略会触发运行时错误。仅接受整数或 `Npx` 格式（`"auto"` 不合法）。
+    `width` 为**必需属性**，省略会触发运行时错误。仅接受整数或 `Npx` 格式（`"auto"` 不合法）；无单位整数按字号比例缩放（`100` = 1 个字号，不支持 `%`）。
 
-    `height` 为可选属性。省略时自动从内容行数 + padding/border 计算高度（`行数 × 行高 + padding上下 + border上下`）。
+    `height` 为可选属性。省略时自动计算高度（`内容行数 × 行高 + padding 上下 + border 上下`）；嵌套或横排时还会被更高的子块撑高，详见下文「自动高度与块占位」。
 
 !!! warning "align 被忽略"
 
@@ -250,14 +267,15 @@ Skia 变体支持 `<div width='200px' ... />` 的空子区域写法，无需 `</
 
 | 属性 | 说明 | 变体 |
 |------|------|------|
-| `width` | ✅ 子区域宽度（%、`px`） | |
-| `height` | 子区域高度（%、`px`）。省略时自动计算 | Skia |
+| `width` | ✅ 子区域宽度（`px` 或字号比例，不支持 `%`） | |
+| `height` | 子区域高度（`px` 或字号比例）。省略时自动计算 | Skia |
 | `xpos` | 从当前位置的横向距离 | |
 | `ypos` | 从当前位置的纵向距离 | |
 | `size` | `width,height` 的简写 | EM+EE, Skia |
 | `rect` | `xpos,ypos,width,height` 的简写 | EM+EE, Skia |
 | `depth` | 深度（负=靠前、正=靠后） | EM+EE, Skia |
 | `color` | 背景色 | EM+EE, Skia |
+| `gap` | 横排容器内相邻子盒的横向间距（1～4 值，解析同 `margin`；横向间距只使用左值 `gap.Left`，其余方向值不参与布局；`px` 或字号比例）。`gap > 0` 时相邻子盒不共享边框 | 桌面 Skia（未发版） |
 
 #### 显示模式属性
 
@@ -272,7 +290,8 @@ Skia 变体支持 `<div width='200px' ... />` 的空子区域写法，无需 `</
 | `relative` | 默认。在当前文字位置绘制 | EM+EE, DotNet, Skia |
 | `absolute` | 窗口固定位置。`(0,0)`为左下角，ypos 向上为正 | EM+EE, Skia |
 | `absolute-lefttop` | 以窗口左上角为原点绝对定位 | DotNet, Skia |
-| `absolute-leftbottom` | 以窗口左下角为原点绝对定位 | DotNet, Skia |
+| `absolute-leftbottom` | 以窗口左下角为原点绝对定位；ypos 向上为正（`窗口高度 − ypos − 高度`） | DotNet, Skia |
+| `row` | 横排容器：直接子 `<div>` 自左向右并排（子盒 `xpos` 被忽略，`ypos` 保留纵向偏移） | 桌面 Skia（未发版） |
 
 !!! note "`absolute` 与 `absolute-leftbottom` 的区别"
 
@@ -287,11 +306,11 @@ Skia 变体支持 `<div width='200px' ... />` 的空子区域写法，无需 `</
 
 | 属性 | 说明 | 变体 |
 |------|------|------|
-| `margin` | 外边距（1～4 值、`px`/%） | EM+EE, Skia |
-| `padding` | 内边距（1～4 值、`px`/%） | |
-| `border` | 边框宽度（1～4 值、`px`/%） | EM+EE, Skia |
-| `bcolor` | 边框颜色（省略时默认文本色） | EM+EE, Skia |
-| `radius` | 圆角（1～4 值、`px`/%） | EM+EE, Skia |
+| `margin` | 外边距＝**盒外距**（1～4 值、`px`/字号比例）：上下进入块占位，左右影响并排与盒位置 | EM+EE, Skia |
+| `padding` | 内边距（1～4 值、`px`/字号比例） | |
+| `border` | 边框宽度（1～4 值、`px`/字号比例） | EM+EE, Skia |
+| `bcolor` | 边框颜色（1～4 值、上右下左；省略时默认文本色） | EM+EE, Skia |
+| `radius` | 圆角（1～4 值、`px`/字号比例）。Skia 变体可解析并原样回写，但 `<div>` 绘制不使用它（无圆角效果；`<shape>` 的圆角另行生效） | EM+EE, Skia |
 
 **4 值指定格式**（`margin`/`padding`/`border`/`radius` 通用）：
 
@@ -309,6 +328,51 @@ Skia 变体支持 `<div width='200px' ... />` 的空子区域写法，无需 `</
 | 2 值 | 左上右下・右上左下 |
 | 3 值 | 左上・右上左下・右下 |
 | 4 值 | 左上・右上・右下・左下 |
+
+#### 自动高度与块占位（桌面 Skia 引擎开发版） { #auto-height-block-placeholder }
+
+> 以下行为属于桌面 Skia 引擎 `1e554be8` 起（Skiav19.0.1 之后的未发版提交）；原版 Emuera / EM+EE / 早期 Skia 变体不包含。
+
+- `height` 省略时按**内容**自动撑高：`子行数 × 行高 + padding 上下 + border 上下`。嵌套或横排容器还会按子块的视觉底边（含子块上下 `margin`）汇总，取较大值。显式写 `height` 时以声明值为准。
+- 桌面 Skia 引擎 `1e554be8` 起，`<div>` 的视觉高度**进入文档流**：之后的文字自动接在盒下方，不再与盒重叠。占位行数为 `max(1, ceil((盒高 − 1) / 行高))`（盒高含上下 `margin`），并计入 `LINECOUNT`。
+- `CLEARLINE` 删行时先消化尚未物化的占位行。因此多行 `<div>` 输出后，可用 `CLEARLINE LINECOUNT - 起始行号` 把盒及其占位行一起清理。
+- 原版 Emuera / EM+EE / 早期 Skia 变体仍是 escaped overlay（不占流）：多行 div 后要手动 `PRINTL` 补空行，否则后续文字会与盒底重叠。
+
+```erb
+; 自动高度 div：2 行文字 + padding/border 撑高，占位行自动计入 LINECOUNT
+L_TARGET = LINECOUNT
+HTML_PRINT "<div xpos='6px' width='360px' border='1px' padding='2px'>第一行<br>第二行</div>"
+PRINTL "紧接着的后续文字（自动接在盒下方）"
+; 用完连同 div 占位行一起清理
+CLEARLINE LINECOUNT - L_TARGET
+```
+
+```erb
+; 嵌套 div（最多 4 层）+ 自动高度：内盒相对父内容框定位，子块撑高父盒
+HTML_PRINT "<div xpos='6px' width='440px' padding='2px' border='1px' color='#203040'>外层文字<br><div xpos='8px' width='400px' padding='3px' border='2px' color='#304050'>内层文字<br><div xpos='6px' width='300px' padding='1px' border='1px' color='#405060'>第三层</div></div></div>"
+```
+
+#### 相邻边框共享（桌面 Skia 引擎开发版） { #shared-adjacent-border }
+
+`display='row'` 容器的**直接子盒**相邻时（`gap=0`、左盒 `margin.Right` 与右盒 `margin.Left` 均为 0，且两盒竖直区间有重叠），中间那条竖边只画**一条**（单宽，不叠粗也不留缝）：
+
+- 宽度取两侧中较宽的一方；等宽时取左盒的右边框。
+- 颜色取较宽一侧的 `bcolor`；等宽时取左盒的右边框颜色。
+- 非持有侧在重叠区间让位（跳过自己的边框），重叠区间之外仍照常绘制自己的边框。
+
+!!! warning "透明边的限制"
+
+    共享边的「透明回退」只识别 `Color.Transparent` 精确值（A=0、RGB=255,255,255）；`bcolor='#00000000'` 等其它 alpha=0 的颜色**不会**触发回退：持有侧照常画一条不可见边、非持有侧让位，结果中间共享线**不画**。不要依赖透明边实现共享边框。
+
+```erb
+; 横排两盒：gap=0、相邻边距=0 ⇒ 中间共享一条 1px 单线；外框包住两盒
+HTML_PRINT "<div display='row' xpos='0px' width='400px' border='1px' bcolor='#FF0000' padding='4px'><div width='196px' height='60px' border='1px' bcolor='#00C000' color='#202020'>左盒</div><div width='196px' height='60px' border='1px' bcolor='#00C000' color='#202020'>右盒</div></div>"
+```
+
+```erb
+; gap 与 margin：盒间距 = 左盒 margin.Right + gap + 右盒 margin.Left；此时子盒不再共享边框
+HTML_PRINT "<div display='row' xpos='0px' width='220px' gap='4px' border='0px'><div width='100px' height='30px' margin='4px' border='1px' bcolor='#00FFFF' color='#202020'>左</div><div width='100px' height='30px' margin='6px,10px' border='1px' bcolor='#00FFFF' color='#202020'>右</div></div>"
+```
 
 ---
 
@@ -463,6 +527,7 @@ Emuera 提供以下 HTML 处理内置函数，用于在 ERB 脚本中操作 HTML
 | `bcolor` | — | ✅ | ✅ | ✅ |
 | `radius` | — | ✅ | — | ✅ |
 | `align` | — | — | — | ✅（接受并忽略） |
+| `gap` | — | — | — | ✅（桌面开发版） |
 
 ### `<div>` display 值对应表
 
@@ -472,6 +537,7 @@ Emuera 提供以下 HTML 处理内置函数，用于在 ERB 脚本中操作 HTML
 | `absolute` | ✅ | ✅（兼容） | ✅（兼容） |
 | `absolute-lefttop` | — | ✅ | ✅ |
 | `absolute-leftbottom` | — | ✅ | ✅ |
+| `row` | — | — | ✅（桌面开发版） |
 
 ---
 

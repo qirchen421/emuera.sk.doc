@@ -232,15 +232,32 @@ INPUTS
 <div width='～' height='～' xpos='～' ypos='～' display='～' color='～' ...>内容</div>
 ```
 
-`<div>`は入れ子構造に対応していません。他のタグと併用可能です。
+他のタグと併用可能です。
+
+!!! note "入れ子（デスクトップ Skia エンジン開発版：未リリース）"
+
+    - **原版 Emuera / EM+EE および初期の Skia 変体**：`<div>` は入れ子構造に対応しておらず、入れ子書きは解析エラーになります。
+    - **デスクトップ Skia エンジン `1e554be8` 以降（Skiav19.0.1 より後の未リリースコミット）**：1 回の `HTML_PRINT` 呼び出し内で `<div>` の入れ子に対応。ルート `<div>` を 1 層目とし、**最大 4 層**まで。4 層目の内側にさらに `<div>` を開くと実行時エラー `<div>が入れ子にされています` になります。
+    - 入れ子の子ボックスの `xpos`/`ypos` は**親 div の内容ボックス**（親の border/padding を内側に詰めた後、子ボックスが載る子行の行頭）を基準に配置されます。
+    - 複数の `HTML_PRINT` 呼び出しにまたがって未閉じのコンテナを維持することは**できません**。Android（SkiaX）は未対応です。
+
+    入れ子と閉じ忘れのエラー対応：
+
+    | 書き方 | 結果 |
+    |--------|------|
+    | 1～4 層の入れ子を同一の `HTML_PRINT` 呼び出し内で閉じる | ✅ 正常 |
+    | 5 層目の入れ子 | 実行時エラー：`<div>が入れ子にされています` |
+    | 余分な `</div>`（開いている `<div>` が無い状態） | 実行時エラー：`</div>の前に<div>がありません` |
+    | 閉じ忘れた `<div>` | 実行時エラー：`閉じられていないタグがあります` |
+    | `width` の省略 | 実行時エラー：`<div>タグにwidth属性が設定されていません` |
 
 Skia変体では `<div width='200px' ... />` という空のサブエリア形式に対応しており、`</div>` は不要です。この場合も `width` は必須属性です。
 
 !!! warning "必須属性"
 
-    `width`は**必須属性**です。省略すると実行時エラーになります。整数または`Npx`形式のみ対応（`"auto"`は不可）。
+    `width`は**必須属性**です。省略すると実行時エラーになります。整数または`Npx`形式のみ対応（`"auto"`は不可）。単位なしの整数はフォントサイズ比で拡縮されます（`100`＝1 文字分、`%` は使用不可）。
 
-    `height`は省略可能です。省略時は内容行数 + padding/borderから自動計算されます（`行数 × 行高 + padding上下 + border上下`）。
+    `height`は省略可能です。省略時は内容から自動計算されます（`行数 × 行高 + padding上下 + border上下`）。入れ子や横並びの場合は、より高い子ブロックによってさらに高くなります。詳細は後述の「自動高さとブロック占有」を参照してください。
 
 !!! warning "align は無視される"
 
@@ -250,14 +267,15 @@ Skia変体では `<div width='200px' ... />` という空のサブエリア形�
 
 | 属性 | 説明 | 変体 |
 |------|------|------|
-| `width` | ✅ サブエリアの幅（%、`px`） | |
-| `height` | サブエリアの高さ（%、`px`）。省略時は自動計算 | Skia |
+| `width` | ✅ サブエリアの幅（`px` またはフォントサイズ比、`%` 不可） | |
+| `height` | サブエリアの高さ（`px` またはフォントサイズ比）。省略時は自動計算 | Skia |
 | `xpos` | 現在位置からの横方向距離 | |
 | `ypos` | 現在位置からの縦方向距離 | |
 | `size` | `width,height`の簡略化 | EM+EE, Skia |
 | `rect` | `xpos,ypos,width,height`の簡略化 | EM+EE, Skia |
 | `depth` | 奥行き（負=手前、正=奥） | EM+EE, Skia |
 | `color` | 背景色 | EM+EE, Skia |
+| `gap` | 横並びコンテナ内の隣接する子ボックスの水平間隔（1～4 値、解析は `margin` と同様。水平間隔には左値 `gap.Left` のみ使用し、他の方向の値はレイアウトに使わない；`px` またはフォントサイズ比）。`gap > 0` のとき隣接する子ボックスは枠線を共有しない | デスクトップ Skia（未リリース） |
 
 #### 表示モード属性
 
@@ -272,7 +290,8 @@ Skia変体では `<div width='200px' ... />` という空のサブエリア形�
 | `relative` | デフォルト。現在の文字位置で描画 | EM+EE, DotNet, Skia |
 | `absolute` | ウィンドウ固定位置。`(0,0)`は左下、yposは上方向が正 | EM+EE, Skia |
 | `absolute-lefttop` | ウィンドウ左上を原点に絶対位置指定 | DotNet, Skia |
-| `absolute-leftbottom` | ウィンドウ左下を原点に絶対位置指定 | DotNet, Skia |
+| `absolute-leftbottom` | ウィンドウ左下を原点に絶対位置指定；ypos は上方向が正（`ウィンドウ高さ − ypos − 高さ`） | DotNet, Skia |
+| `row` | 横並びコンテナ：直接の子 `<div>` を左から右へ並べる（子ボックスの `xpos` は無視され、`ypos` は縦方向のずれとして有効） | デスクトップ Skia（未リリース） |
 
 !!! note "`absolute`と`absolute-leftbottom`の違い"
 
@@ -287,11 +306,11 @@ Skia変体では `<div width='200px' ... />` という空のサブエリア形�
 
 | 属性 | 説明 | 変体 |
 |------|------|------|
-| `margin` | 外側余白（1～4値、`px`/%） | EM+EE, Skia |
-| `padding` | 内側余白（1～4値、`px`/%） | |
-| `border` | 境界線の幅（1～4値、`px`/%） | EM+EE, Skia |
-| `bcolor` | 境界線の色（省略時はテキスト色がデフォルト） | EM+EE, Skia |
-| `radius` | 角丸（1～4値、`px`/%） | EM+EE, Skia |
+| `margin` | 外側余白＝**ボックス外側の距離**（1～4値、`px`/フォントサイズ比）：上下はブロック占有行に、左右は並びやボックス位置に影響 | EM+EE, Skia |
+| `padding` | 内側余白（1～4値、`px`/フォントサイズ比） | |
+| `border` | 境界線の幅（1～4値、`px`/フォントサイズ比） | EM+EE, Skia |
+| `bcolor` | 境界線の色（1～4値、上右下左；省略時はテキスト色がデフォルト） | EM+EE, Skia |
+| `radius` | 角丸（1～4値、`px`/フォントサイズ比）。Skia変体では解析してそのまま書き戻すが、`<div>` の描画には使われない（角丸にならない；`<shape>` の角丸は別途有効） | EM+EE, Skia |
 
 **4値指定フォーマット**（`margin`/`padding`/`border`/`radius`共通）：
 
@@ -309,6 +328,51 @@ Skia変体では `<div width='200px' ... />` という空のサブエリア形�
 | 2値 | 左上右下・右上左下 |
 | 3値 | 左上・右上左下・右下 |
 | 4値 | 左上・右上・右下・左下 |
+
+#### 自動高さとブロック占有（デスクトップ Skia エンジン開発版） { #auto-height-block-placeholder }
+
+> 以下の挙動はデスクトップ Skia エンジン `1e554be8` 以降（Skiav19.0.1 より後の未リリースコミット）に属します。原版 Emuera / EM+EE / 初期の Skia 変体には含まれません。
+
+- `height` を省略すると**内容**から自動で高さを決めます：`子行数 × 行高 + padding上下 + border上下`。入れ子や横並びコンテナでは、子ブロックの視覚的な下端（子ブロックの上下 `margin` を含む）も見て、より大きいほうを採用します。`height` を明示した場合は宣言値が優先されます。
+- デスクトップ Skia エンジン `1e554be8` 以降、`<div>` の視覚的な高さは**文書フローに入る**ようになりました：後続の文字はボックスの下に自動で続き、重なりません。占有行数は `max(1, ceil((ボックス高さ − 1) / 行高))`（ボックス高さは上下 `margin` を含む）で、`LINECOUNT` に算入されます。
+- `CLEARLINE` は行を消すとき、まだ実体化していない占有行を先に消費します。したがって複数行の `<div>` の後は `CLEARLINE LINECOUNT - 開始行番号` でボックスと占有行をまとめて消せます。
+- 原版 Emuera / EM+EE / 初期の Skia 変体では従来どおり escaped overlay（フローに乗らない）です：複数行 div の後は手動で `PRINTL` の空行を補わないと、後続の文字がボックス下端と重なります。
+
+```erb
+; 自動高さ div：2 行＋padding/border で伸び、占有行は自動で LINECOUNT に算入
+L_TARGET = LINECOUNT
+HTML_PRINT "<div xpos='6px' width='360px' border='1px' padding='2px'>1 行目<br>2 行目</div>"
+PRINTL "直後に続く文字（ボックスの下に自動で続く）"
+; 使い終わったら div の占有行ごと消す
+CLEARLINE LINECOUNT - L_TARGET
+```
+
+```erb
+; 入れ子 div（最大 4 層）＋自動高さ：内側の箱は親の内容ボックス基準、子ブロックが親を押し広げる
+HTML_PRINT "<div xpos='6px' width='440px' padding='2px' border='1px' color='#203040'>外側の文字<br><div xpos='8px' width='400px' padding='3px' border='2px' color='#304050'>内側の文字<br><div xpos='6px' width='300px' padding='1px' border='1px' color='#405060'>第 3 層</div></div></div>"
+```
+
+#### 隣接枠線の共有（デスクトップ Skia エンジン開発版） { #shared-adjacent-border }
+
+`display='row'` コンテナの**直接の子ボックス**が隣り合うとき（`gap=0`、左ボックスの `margin.Right` と右ボックスの `margin.Left` がいずれも 0、かつ両ボックスの縦区間に重なりがある）、間の縦線は**1 本だけ**描かれます（単幅、太くもならず隙間もできない）：
+
+- 幅は両側のうち太いほうを採用し、同じ幅なら左ボックスの右枠線を採用します。
+- 色は太い側の `bcolor` を採用し、同じ幅なら左ボックスの右枠線の色を採用します。
+- 非保持側は重なり区間で自分の枠線を描かず（譲り）、重なり区間の外では通常どおり自分の枠線を描きます。
+
+!!! warning "透明枠線の制限"
+
+    共有線の「透明フォールバック」は `Color.Transparent` の完全一致値（A=0、RGB=255,255,255）だけを認識します。`bcolor='#00000000'` などその他の alpha=0 の色はフォールバックを**起こさず**、保持側は不可視の線を描き、非保持側は譲るため、結果として中央の共有線は**描かれません**。透明枠線で共有を実現する前提にしないでください。
+
+```erb
+; 横並び 2 ボックス：gap=0・隣接マージン=0 ⇒ 中央に 1px の共有線 1 本。外枠が 2 ボックスを包む
+HTML_PRINT "<div display='row' xpos='0px' width='400px' border='1px' bcolor='#FF0000' padding='4px'><div width='196px' height='60px' border='1px' bcolor='#00C000' color='#202020'>左ボックス</div><div width='196px' height='60px' border='1px' bcolor='#00C000' color='#202020'>右ボックス</div></div>"
+```
+
+```erb
+; gap と margin：ボックス間隔 = 左の margin.Right + gap + 右の margin.Left；このとき子ボックスは枠線を共有しない
+HTML_PRINT "<div display='row' xpos='0px' width='220px' gap='4px' border='0px'><div width='100px' height='30px' margin='4px' border='1px' bcolor='#00FFFF' color='#202020'>左</div><div width='100px' height='30px' margin='6px,10px' border='1px' bcolor='#00FFFF' color='#202020'>右</div></div>"
+```
 
 ---
 
@@ -360,6 +424,7 @@ Skia変体では `<div width='200px' ... />` という空のサブエリア形�
 | `bcolor` | — | ✅ | ✅ | ✅ |
 | `radius` | — | ✅ | — | ✅ |
 | `align` | — | — | — | ✅（受け付けるが無視） |
+| `gap` | — | — | — | ✅（デスクトップ開発版） |
 
 ### `<div>` display値対応表
 
@@ -369,6 +434,7 @@ Skia変体では `<div width='200px' ... />` という空のサブエリア形�
 | `absolute` | ✅ | ✅（互換） | ✅（互換） |
 | `absolute-lefttop` | — | ✅ | ✅ |
 | `absolute-leftbottom` | — | ✅ | ✅ |
+| `row` | — | — | ✅（デスクトップ開発版） |
 
 ---
 

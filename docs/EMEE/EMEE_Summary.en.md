@@ -171,7 +171,7 @@
     - Added `<clearbutton>` tag to `HTML_PRINT`. `<clearbutton>` disables buttons in the wrapped area (title and pos attributes remain functional)
         - If the `notooltip` attribute is `true`, the button `title` attribute is also disabled
     - When setting `width`, `height`, `ypos`, and `param` attributes for `<img>` and `<shape>` tags in `HTML_PRINT`, adding `px` (case-insensitive) after the number interprets it as pixels instead of a percentage of font size
-    - Added `<div>` tag to `HTML_PRINT`. Content wrapped in `<div>` can be displayed in a specified area. `<div>` does not support nesting. Can be used with other tags.
+    - Added `<div>` tag to `HTML_PRINT`. Content wrapped in `<div>` can be displayed in a specified area. `<div>` does not support nesting (original EM+EE behavior; desktop Skia engine `1e554be8` and later supports up to 4 levels of nesting within a single call — see [HTML Tag Syntax](../tutorial/html-syntax.en.md)). Can be used with other tags.
         - `width` attribute: Width of the sub-area. Can be specified in pixels or as a percentage of font size, similar to `<img>` and `<shape>` tags.
         - `height` attribute: Height of the sub-area. Can be specified in pixels or as a percentage of font size, similar to `<img>` and `<shape>` tags.
         - `xpos` attribute: Horizontal distance from current position. Optional. Negative shifts left, positive shifts right. Can be specified in pixels or as a percentage of font size, similar to `<img>` and `<shape>` tags.
