@@ -4,6 +4,17 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [20.0.1] — 修复历史行满 `MaxLog` 时块占位预约失效（盒高丢失／后续块重叠）
+
+### 修复
+
+- **历史行满 `MaxLog` 时块占位预约失效**：`addRangeDisplayLine` 追加行批次时，若 `displayLineList.Count` 已达 `Config.MaxLog`，`addDisplayLine` 每追加一行即淘汰头部一行，循环结束 `Count` 仍等于 `startIdx`，`ApplyBlockPlaceholderReservation(startIdx)` 因 `Count <= startIdx` 提前返回 ⇒ 相对定位顶层 div 的块占位行未物化，后续块上移重叠（实测历史行 1500 满时样式二切回传统界面再切回样式二，QOL 页 `rows` 仅 10 而非 36）。修复：循环前记录 `deletedLines` 基线，循环后按实际淘汰数折算 `max(0, startIdx - evicted)` 作有效起点；`MaxLog` 未满时 `evicted = 0`，行为不变。仅影响 HTML `<div>` 块占位预约（Skiav20+），不涉 ERB 语法、存档、EWP 协议。
+- **SkiaX（Android）**：`feature/xamarin` 同步内核修复，SkiaX 独立副本 `Emuera.Xamarin/Platform/GameView/EmueraConsole.Print.cs` 同修；**Android 版本**：`0.85.0` → `0.85.1`（versionCode 85 → 86，对应内核 Skiav20.0.1）。
+
+### 验证（概要）
+
+- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（与基线一致）；`Emuera.Headless` Release 0 error；`dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 产物 `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.0.1`；无头对照（`MAX HISTORY LOG LINES:80` 满历史夹具）修前 `rows=10`／snapshot 610 行，修后 `rows=36`／snapshot 636 行（与 1500 配置一致）；SkiaX `Emuera.Xamarin.Core` 双 TFM 构建 0 error。未验：桌面 GUI 实机、Android 实机/APK。
+
 ## [20.0.0] — HTML `<div>` 嵌套盒布局（嵌套盒树／自动高度／块占位／横排相邻边框共享）；无头入口默认调试模式与 `time.log` 修复
 
 ### 新增

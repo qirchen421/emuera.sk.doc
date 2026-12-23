@@ -4,6 +4,17 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [20.0.1] — 履歴行が `MaxLog` に達した際のブロック占有予約失効を修正（ボックス高さ欠落／後続ブロックの重なり）
+
+### 修正
+
+- **履歴行が `MaxLog` に達するとブロック占有予約が失効**：`addRangeDisplayLine` で行バッチを追加する際、`displayLineList.Count` が `Config.MaxLog` に達していると、`addDisplayLine` が 1 行追加するごとに先頭行を淘汰するため、ループ終了後の `Count` は `startIdx` のまま；`ApplyBlockPlaceholderReservation(startIdx)` が `Count <= startIdx` で早期リターンし、相対配置の最上位 div の占有行が実体化されず後続ブロックが重なる（履歴 1500 満杯時にスタイル 2 → 従来 → スタイル 2 と切り替えると QOL ページの `rows` が 36 ではなく 10 になることを実測）。修正：ループ前に `deletedLines` の基準値を記録し、ループ後に実際の淘汰数で換算した `max(0, startIdx - evicted)` を有効開始位置として渡す。`MaxLog` 未満では `evicted = 0` で挙動は不変。影響は HTML `<div>` のブロック占有予約（Skiav20+）のみで、ERB 構文・セーブデータ・EWP プロトコルには及ばない。
+- **SkiaX（Android）**：`feature/xamarin` にカーネル修正を同期し、SkiaX 独立コピー `Emuera.Xamarin/Platform/GameView/EmueraConsole.Print.cs` にも同じ修正を適用；**Android バージョン**：`0.85.0` → `0.85.1`（versionCode 85 → 86、対応カーネル Skiav20.0.1）。
+
+### 検証（概要）
+
+- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（基準と一致）；`Emuera.Headless` Release 0 error；`dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` の成果物 `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.0.1`；ヘッドレス比較（`MAX HISTORY LOG LINES:80` 満杯履歴フィクスチャ）修正前 `rows=10`／snapshot 610 行、修正後 `rows=36`／snapshot 636 行（1500 設定と一致）；SkiaX `Emuera.Xamarin.Core` は両 TFM で 0 error。未検証：デスクトップ GUI 実機、Android 実機/APK。
+
 ## [20.0.0] — HTML `<div>` ネストボックスレイアウト（ボックスツリー／自動高さ／ブロック占有／横並び隣接枠線共有）；ヘッドレス入口の既定デバッグモードと `time.log` 修正
 
 ### 追加

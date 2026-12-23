@@ -4,6 +4,17 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [20.0.1] — Fixed block placeholder reservation failing once history reaches `MaxLog` (lost box heights / overlapping following blocks)
+
+### Fixed
+
+- **Block placeholder reservation lost when history reaches `MaxLog`**: in `addRangeDisplayLine`, once `displayLineList.Count` is at `Config.MaxLog`, each `addDisplayLine` append evicts one line from the head, so after the loop `Count` still equals `startIdx`; `ApplyBlockPlaceholderReservation(startIdx)` returns early (`Count <= startIdx`) ⇒ placeholder rows for relatively positioned top-level divs are never materialized and following blocks overlap (measured with history full at 1500: toggling style 2 → classic → style 2 left the QOL page with `rows` 10 instead of 36). Fix: record the `deletedLines` baseline before the loop, then pass `max(0, startIdx - evicted)` (actual evicted count) as the effective start; when `MaxLog` is not full `evicted = 0`, so behavior is unchanged. Affects only HTML `<div>` block placeholder reservation (Skiav20+); no ERB syntax, save data, or EWP protocol changes.
+- **SkiaX (Android)**: `feature/xamarin` syncs the kernel fix; the independent SkiaX copy `Emuera.Xamarin/Platform/GameView/EmueraConsole.Print.cs` receives the same fix; **Android version**: `0.85.0` → `0.85.1` (versionCode 85 → 86, for kernel Skiav20.0.1).
+
+### Verification (summary)
+
+- `dotnet build Emuera.sln -c Debug --no-incremental`: 0 errors / 978 warnings (matches baseline); `Emuera.Headless` Release: 0 errors; `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` produces `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.0.1`; headless comparison (`MAX HISTORY LOG LINES:80` full-history fixture): before the fix `rows=10` / snapshot 610 lines, after the fix `rows=36` / snapshot 636 lines (identical to the 1500 configuration); SkiaX `Emuera.Xamarin.Core` builds for both TFMs with 0 errors. Not verified: real desktop GUI, Android device/APK.
+
 ## [20.0.0] — HTML `<div>` nested box layout (box tree / auto height / block placeholders / shared borders in rows); headless entry default debug mode and `time.log` fix
 
 ### Added
