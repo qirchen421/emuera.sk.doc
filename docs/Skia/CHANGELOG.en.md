@@ -4,6 +4,28 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [20.1.0] — AnalysisMode single/multi-file compile checking rebuilt (two-stage label index + target-only function body parsing; structured diagnostics written directly to `Analysis.log`/stdout; `--analysis-all`)
+
+### Added
+
+- **Positional `.ERB` compile checking (AnalysisMode)**: `Emuera.exe --ExeDir <dir> <target1.ERB> [...]` checks only the given one or more files (extension case-insensitive; relative paths resolve against cwd, then `--ExeDir`, and are normalized and de-duplicated). Directory positional arguments are rejected by default (stderr + `rc=2`, guiding to pass concrete files or explicit `--analysis-all`). New `--analysis-all` fixes recursive collection of every `.erb` under `<ExeDir>\ERB` (independent of `SEARCH SUBFOLDERS`); usable alone or combined with positional files.
+- **Structured diagnostics and stable output**: in AnalysisMode `ParserMediator` collects warnings filtered to the target files into a dedicated list (bypassing the display buffer, so no `MaxLog` FIFO truncation) and writes identical diagnostic lines to `<ExeDir>\Analysis.log` (UTF-8 without BOM) and stdout: `警告Lv{level}:{file}:第{line}行:{mes}` (fatal: `错误:{file}:第{line}行:{mes}`). Stdout ends with `ANALYSIS_RESULT: targets={N} lv1={a} lv2={b} lv3={c} errors={d} rc={rc} elapsed_ms={ms}`; phase timings go to stderr as `ANALYSIS_PHASE: init_ms=… stage1_ms=… stage2_ms=… write_ms=… total_ms=…`.
+- **Exit codes 0/1/2 with automatic exit**: `rc=0` = no Lv2/Lv3/errors (Lv1 listed but non-blocking); `rc=1` = any Lv2/Lv3/errors; `rc=2` = argument/usage or initialization fatal error (stderr message, no dialog). After flushing diagnostics it calls `Environment.Exit(rc)`; no title wait, no `MessageBox`, no key wait. Passing `--CliDebug` by mistake does not enter the stdin JSON Lines protocol either.
+- **Undefined-function coverage**: undefined `CALL` emits a positioned Lv2 warning directly from `setJumpTo` (no longer silently accumulated only in `warningDic`); undefined `CALLF` uses the localized full message uniformly; undefined expression functions emit a positioned Lv2 warning from `ExpressionParser` (still returning `NullTerm(0)`).
+
+### Changed
+
+- **Two-stage parsing**: stage 1 scans every `.erb` under `<ErbDir>` with `loadErb(..., isLazyLoading:false)` to collect the full label skeleton (no function-body argument AST, no lazy-loading table read/write, no `lazyloading*.bin` writes); stage 1.5 sets `labelDic.Initialized=true` and clears `tempDic`; stage 2 calls `ParseFunctionWithCatch` only for all `FunctionLabelLine`s of target files (ignoring `Depth`/`IgnoreUncalledFunction`/`useCallForm`). Cross-file and lazy-directory command labels resolve; non-target files are not parsed and their warnings are filtered out.
+- **AnalysisMode forces `DebugMode=true` (without enabling `CliDebugMode`)**: `[IF_DEBUG]` blocks, `;#;` debug lines and debug-instruction argument parsing take effect; AnalysisMode skips `debug.config` loading and `debug/` directory creation and suppresses `Loading...`/per-label `@NAME` output.
+
+### Fixed
+
+- Eliminates the old AnalysisMode false positives caused by `LabelDictionary.Initialized=false` (≥99.6% of the old full-tree 11,012 warnings), the silent undefined-`CALL` hole, and `Analysis.log` display-buffer FIFO truncation (which lost the earliest 1,013 entries); argument errors no longer show a `MessageBox` and exit with `rc=0`.
+
+### Verification (summary)
+
+- `dotnet build Emuera.sln -c Debug --no-incremental`: 0 error / 978 warning (matches Skiav20.0.1 baseline); `Emuera.Headless` Release: 0 error / 23 warning; `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` yields `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.1.0`. On independent `%TEMP%` snapshots: 4 positive-control groups `rc=0` with 0 diagnostics; negative controls N1/N2/N2b/N4/N5/N7 all `rc=1` at the correct file/line (N7 covers both `[IF_DEBUG]` and `;#;`); U1–U3 `rc=2` without dialogs and U4 exits automatically even with `--CliDebug`; target isolation holds; `--analysis-all` over 4525 targets gives `lv2=0` (`SELECTCASE` 871→0, `MAKE_STR`/`MAKE_INT` 6,154→0); non-AnalysisMode headless `layout_log` PASS; `Analysis.log` matches stdout diagnostics line-for-line (including a 60-diagnostic sample). Not verified: long desktop GUI real-device regression, Android device/APK.
+
 ## [20.0.1] — Fixed block placeholder reservation failing once history reaches `MaxLog` (lost box heights / overlapping following blocks)
 
 ### Fixed

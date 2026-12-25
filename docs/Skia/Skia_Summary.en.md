@@ -222,6 +222,16 @@
     - **Repaint timing (v17.2)**: legacy line / clear events during `REDRAW 0` are released as one batch at native repaint points (4096 items / 16 MB valve); `--ewp` / `--ewp-headless` no longer inherit the `Config.FPS` throttle
     - **Zero migration**: all legacy ERB output lands in the legacy channel with no script changes; channel macros are no-ops on engines without the hook
 
+### ![](../assets/images/IconSK.webp)AnalysisMode Compile Checking (Skiav20.1+)
+!!! summary ""
+
+    `Emuera.exe --ExeDir <dir> <target.ERB>...` compile-checks only the specified `.ERB` file(s) (one or more), writes diagnostics to `<ExeDir>\Analysis.log` and stdout, and exits automatically (no dialogs, no key wait).
+
+    - **`--analysis-all`**: explicit full-check switch that recursively checks every `.erb` under `<ExeDir>\ERB` (independent of `SEARCH SUBFOLDERS`); directory positional arguments are rejected (stderr + `rc=2`)
+    - **Two stages**: first collects the label skeleton of all `.erb` (no lazy-loading table read/write, no function-body AST), then after `Initialized=true` parses only the function bodies of target files; `DebugMode=true` is forced so `[IF_DEBUG]`/`;#;` are checked too
+    - **Diagnostics**: `警告Lv{level}:{file}:第{line}行:{mes}` / `错误:{file}:第{line}行:{mes}`; stdout ends with `ANALYSIS_RESULT: targets=… lv1=… lv2=… lv3=… errors=… rc=… elapsed_ms=…`; exit codes `0` (no Lv2/Lv3/errors) / `1` (any) / `2` (fatal argument/init error)
+    - See [CLI and AnalysisMode](../EMEE/CLI_debug_analysis.en.md) for details
+
 ---
 
 ## Constants & Variables { #variables }

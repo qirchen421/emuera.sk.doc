@@ -4,6 +4,28 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [20.1.0] — AnalysisMode 单/多文件编译检查重构（两阶段索引＋目标函数体解析；结构化诊断直写 `Analysis.log`／stdout；`--analysis-all`）
+
+### 新增
+
+- **位置参数 `.ERB` 编译检查（AnalysisMode）**：`Emuera.exe --ExeDir <dir> <目标1.ERB> [...]` 只编译指定的 1～多个文件（扩展名不区分大小写；相对路径按 cwd、再按 `--ExeDir` 解析并规范化去重）；目录位置参数默认拒绝（stderr＋`rc=2`，提示传具体文件或显式 `--analysis-all`）。新增 `--analysis-all`：固定递归 `<ExeDir>\ERB` 下全部 `.erb`（不受 `SEARCH SUBFOLDERS` 影响），可单独使用或与位置参数叠加。
+- **结构化诊断与稳定输出**：AnalysisMode 下 `ParserMediator` 把告警按目标文件过滤后收进专用列表（不经显示缓冲，避开 `MaxLog` FIFO 截断），写 `<ExeDir>\Analysis.log`（UTF-8 无 BOM）与 stdout，两处诊断行逐行一致：`警告Lv{level}:{file}:第{line}行:{mes}`（致命 `错误:{file}:第{line}行:{mes}`）。stdout 末尾一行 `ANALYSIS_RESULT: targets={N} lv1={a} lv2={b} lv3={c} errors={d} rc={rc} elapsed_ms={ms}`；阶段耗时写 stderr `ANALYSIS_PHASE: init_ms=… stage1_ms=… stage2_ms=… write_ms=… total_ms=…`。
+- **退出码 0/1/2 并自动退出**：`rc=0`＝无 Lv2/Lv3/errors（Lv1 完整列出但不阻断）；`rc=1`＝存在任一 Lv2/Lv3/errors；`rc=2`＝参数/用法错误或初始化致命错误（stderr 提示，不弹窗）。诊断写完并 Flush 后 `Environment.Exit(rc)`，不进入标题等待、不弹 `MessageBox`、不等按键；误带 `--CliDebug` 也不会进入 stdin JSON Lines 协议等待。
+- **未定义函数诊断覆盖**：`CALL` 未定义在 `setJumpTo` 直接产出带所在行位置的 Lv2 告警（不再只累计 `warningDic` 静默丢失）；`CALLF` 未定义统一为本地化完整消息；表达式内未解析函数在 `ExpressionParser` 直接产出带当前行位置的 Lv2 告警（仍返回 `NullTerm(0)`）。
+
+### 变更
+
+- **两阶段解析**：阶段 1 对 `<ErbDir>` 下全部 `.erb` 调 `loadErb(..., isLazyLoading:false)` 收全量标签骨架（不建函数体参数 AST、零懒加载表读写、不写 `lazyloading*.bin`）；阶段 1.5 置 `labelDic.Initialized=true` 并清 `tempDic`；阶段 2 只对目标文件的全部 `FunctionLabelLine` 调 `ParseFunctionWithCatch`（不受 `Depth`/`IgnoreUncalledFunction`/`useCallForm` 限制）。跨文件/懒目录命令标签可解析，非目标文件不解析且其告警被过滤。
+- **AnalysisMode 强制 `DebugMode=true`（但不启用 `CliDebugMode`）**：`[IF_DEBUG]` 块、`;#;` 调试行与调试指令参数解析均参与检查；AnalysisMode 下跳过 `debug.config` 加载与 `debug/` 目录创建，不打印 `Loading...`／逐标签 `@NAME` 刷屏。
+
+### 修复
+
+- 消除旧 AnalysisMode 因 `LabelDictionary.Initialized=false` 产生的假阳性（旧全树 11,012 条告警中 ≥99.6%）、`CALL` 未定义静默黑洞与 `Analysis.log` 经显示缓冲 FIFO 截断（曾丢最早 1,013 条）；参数错误不再弹 `MessageBox` 后以 `rc=0` 退出。
+
+### 验证（概要）
+
+- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（与 Skiav20.0.1 基线一致）；`Emuera.Headless` Release 0 error／23 warning；`dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 产物 `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.1.0`。`%TEMP%` 独立快照实测：正控 4 组 `rc=0`、0 诊断；负控 N1/N2/N2b/N4/N5/N7 全部 `rc=1` 命中正确文件/行号（N7 覆盖 `[IF_DEBUG]` 与 `;#;`），U1–U3 `rc=2` 无弹窗、U4 误带 `--CliDebug` 自动退出；目标隔离成立；`--analysis-all` 4525 目标 `lv2=0`（`SELECTCASE` 旧 871→0、`MAKE_STR`/`MAKE_INT` 旧 6,154→0）；非 AnalysisMode 无头 `layout_log` PASS；`Analysis.log` 与 stdout 诊断逐行一致（含 60 条样本）。未验：桌面 GUI 实机长时间回归、Android 实机/APK。
+
 ## [20.0.1] — 修复历史行满 `MaxLog` 时块占位预约失效（盒高丢失／后续块重叠）
 
 ### 修复

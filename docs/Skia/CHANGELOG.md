@@ -4,6 +4,28 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [20.1.0] — AnalysisMode 単一／複数ファイルコンパイル検査の再構築（二段階インデックス＋対象関数本体のみ解析、診断を `Analysis.log`／stdout へ直接出力、`--analysis-all`）
+
+### 追加
+
+- **位置引数による `.ERB` コンパイル検査（AnalysisMode）**：`Emuera.exe --ExeDir <dir> <対象1.ERB> [...]` で指定した 1～複数ファイルのみをコンパイル検査する（拡張子の大小文字は不問。相対パスは cwd、次に `--ExeDir` 基準で正規化・重複排除）。ディレクトリ位置引数は既定で拒否（stderr＋`rc=2`、具体ファイル指定または明示的 `--analysis-all` を案内）。新設 `--analysis-all`：`<ExeDir>\ERB` 配下の全 `.erb` を固定再帰収集（`SEARCH SUBFOLDERS` 設定に左右されない）。単独または位置引数との併用可。
+- **構造化診断と安定出力**：AnalysisMode では `ParserMediator` が対象ファイルでフィルタした警告を専用リストへ収集し（表示バッファ経由せず `MaxLog` FIFO 切り捨てを回避）、`<ExeDir>\Analysis.log`（UTF-8 BOM なし）と stdout に同一行を書き出す：`警告Lv{level}:{file}:第{line}行:{mes}`（致命的は `错误:{file}:第{line}行:{mes}`）。stdout 末尾に `ANALYSIS_RESULT: targets={N} lv1={a} lv2={b} lv3={c} errors={d} rc={rc} elapsed_ms={ms}`；段階所要時間は stderr に `ANALYSIS_PHASE: init_ms=… stage1_ms=… stage2_ms=… write_ms=… total_ms=…`。
+- **終了コード 0/1/2 と自動終了**：`rc=0`＝Lv2/Lv3/errors なし（Lv1 は列挙するが非阻止）、`rc=1`＝Lv2/Lv3/errors のいずれかあり、`rc=2`＝引数／初期化の致命的エラー（stderr 案内、ダイアログなし）。Flush 後 `Environment.Exit(rc)` で終了し、タイトル待ち・キー入力待ち・`MessageBox` は起きない。`--CliDebug` を誤って付けても stdin の JSON Lines プロトコル待ちには入らない。
+- **未定義関数の診断網羅**：未定義 `CALL` は `setJumpTo` で所在行付き Lv2 を直接発行（`warningDic` に溜まって黙って消える経路を撤去）。未定義 `CALLF` はローカライズ済み完全メッセージに統一。式中の未解析関数は `ExpressionParser` で現在行付き Lv2 を発行（`NullTerm(0)` 返却は維持）。
+
+### 変更
+
+- **二段階解析**：段階 1 で `<ErbDir>` 配下の全 `.erb` を `loadErb(..., isLazyLoading:false)` で走査しラベル骨組みのみ収集（関数本体の引数 AST は構築せず、遅延ロード表の読み書きなし、`lazyloading*.bin` を書かない）。段階 1.5 で `labelDic.Initialized=true` と `tempDic` クリア。段階 2 で対象ファイルの全 `FunctionLabelLine` のみ `ParseFunctionWithCatch` する（`Depth`/`IgnoreUncalledFunction`/`useCallForm` の制限なし）。他ファイル／遅延ディレクトリのコマンドラベルも解決でき、対象外ファイルは解析も警告も出さない。
+- **AnalysisMode は `DebugMode=true` を強制（`CliDebugMode` は無効）**：`[IF_DEBUG]` ブロック、`;#;` デバッグ行、デバッグ命令の引数解析を有効にする。`debug.config` 読み込みと `debug/` 作成は行わず、`Loading...`／ラベルごとのログ出力も抑止する。
+
+### 修正
+
+- 旧 AnalysisMode で `LabelDictionary.Initialized=false` に起因していた大量の偽陽性（旧全ツリー 11,012 件中 99.6% 以上）、未定義 `CALL` の沈黙、`Analysis.log` の表示バッファ FIFO 切り捨て（最古 1,013 件消失）を解消。引数エラーで `MessageBox` 後に `rc=0` で終了する問題も修正。
+
+### 検証（概要）
+
+- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（Skiav20.0.1 基準と一致）；`Emuera.Headless` Release 0 error／23 warning；`dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 成果物 `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.1.0`。`%TEMP%` 独立スナップショット実測：正例 4 組 `rc=0`・診断 0；負例 N1/N2/N2b/N4/N5/N7 すべて `rc=1` で正しいファイル／行番号を命中（N7 は `[IF_DEBUG]` と `;#;` の両方を検出）、U1–U3 `rc=2` ダイアログなし、U4 は `--CliDebug` 誤指定でも自動終了；対象外分離成立；`--analysis-all` 4525 対象で `lv2=0`（`SELECTCASE` 旧 871→0、`MAKE_STR`/`MAKE_INT` 旧 6,154→0）；非 AnalysisMode ヘッドレス `layout_log` PASS；`Analysis.log` と stdout 診断が行単位一致（60 件サンプル含む）。未検証：デスクトップ GUI 実機長時間回帰、Android 実機/APK。
+
 ## [20.0.1] — 履歴行が `MaxLog` に達した際のブロック占有予約失効を修正（ボックス高さ欠落／後続ブロックの重なり）
 
 ### 修正

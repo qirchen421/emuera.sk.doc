@@ -222,6 +222,16 @@
     - **重绘时序（v17.2）**：`REDRAW 0` 期间的 legacy 行／清除事件在原生重绘点整批放行（阀门 4096 条·16 MB）；`--ewp`／`--ewp-headless` 不再受 `Config.FPS` 节流
     - **零迁移**：旧 ERB 全部输出落 legacy 通道，无需改动脚本；频道宏在无挂钩引擎上为空展开
 
+### ![](../assets/images/IconSK.webp)AnalysisMode 编译检查（Skiav20.1+）
+!!! summary ""
+
+    `Emuera.exe --ExeDir <dir> <目标.ERB>...` 只编译检查指定的 `.ERB` 文件（1～多个），诊断写 `<ExeDir>\Analysis.log` 与 stdout 后自动退出（不弹窗、不等按键）。
+
+    - **`--analysis-all`**：固定递归检查 `<ExeDir>\ERB` 下全部 `.erb` 的显式全量开关（不受 `SEARCH SUBFOLDERS` 影响）；目录位置参数默认拒绝（stderr＋`rc=2`）
+    - **两阶段**：先收集全仓 `.erb` 标签骨架（零懒加载表读写、不建函数体参数 AST），`Initialized=true` 后只解析目标文件的全部函数体；强制 `DebugMode=true` 以覆盖 `[IF_DEBUG]`／`;#;`
+    - **诊断格式**：`警告Lv{level}:{file}:第{line}行:{mes}`／`错误:{file}:第{line}行:{mes}`；stdout 末尾 `ANALYSIS_RESULT: targets=… lv1=… lv2=… lv3=… errors=… rc=… elapsed_ms=…`；退出码 `0`（无 Lv2/Lv3/errors）／`1`（存在）／`2`（参数或初始化致命错误）
+    - 详见 [CLI 与解析模式](../EMEE/CLI_debug_analysis.zh.md)
+
 ---
 
 ## 常量·变量 { #variables }

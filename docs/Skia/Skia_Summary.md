@@ -222,6 +222,16 @@
     - **再描画タイミング（v17.2）**：`REDRAW 0` 中の legacy 行／クリアイベントはネイティブ再描画点で一括放出（バルブ 4096 件・16 MB）。`--ewp`／`--ewp-headless` は `Config.FPS` のスロットルを受けない
     - **移行ゼロ**：旧 ERB の出力は全て legacy チャンネルへ流れ、スクリプト改変不要。チャンネルマクロはフック非搭載エンジンでは空展開
 
+### ![](../assets/images/IconSK.webp)AnalysisMode コンパイル検査（Skiav20.1+）
+!!! summary ""
+
+    `Emuera.exe --ExeDir <dir> <対象.ERB>...` で指定した `.ERB` ファイル（1～複数）のみをコンパイル検査し、診断を `<ExeDir>\Analysis.log` と stdout へ出力して自動終了する（ダイアログなし・キー待ちなし）。
+
+    - **`--analysis-all`**：`<ExeDir>\ERB` 配下の全 `.erb` を固定再帰で検査する明示的な全量スイッチ（`SEARCH SUBFOLDERS` に左右されない）。ディレクトリ位置引数は拒否（stderr＋`rc=2`）
+    - **二段階**：まず全 `.erb` のラベル骨組みを収集（遅延ロード表の読み書きなし・関数本体 AST なし）、`Initialized=true` 後に対象ファイルの全関数本体のみを解析。`DebugMode=true` を強制し `[IF_DEBUG]`／`;#;` も検査対象
+    - **診断形式**：`警告Lv{level}:{file}:第{line}行:{mes}`／`错误:{file}:第{line}行:{mes}`、stdout 末尾 `ANALYSIS_RESULT: targets=… lv1=… lv2=… lv3=… errors=… rc=… elapsed_ms=…`、終了コード `0`（Lv2/Lv3/errors なし）／`1`（あり）／`2`（引数・初期化の致命的エラー）
+    - 詳細は [CLI と解析モード](../EMEE/CLI_debug_analysis.md) を参照
+
 ---
 
 ## 定数・変数 { #variables }
