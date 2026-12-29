@@ -31,7 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／977 warning（与 Skiav20.1.0 基线一致）；`Emuera.Headless` Debug 0 error／23 warning；`EncodingHandler.Tests` 305 passed／0 failed
 - 无包回归：`已记录 2596`、解析计数 705337/28090/9284、懒表两件与基线逐字节一致、枚举 9877 项逐项一致。包态（真 `game.pak` 11,929 条＝ERB 5,357＋bad 6,572）：首次 BuildTable 2596 项＝ZIP CRC/长度、二次 Loaded；改 1 个懒文件仅 1 项 Changed，改 eager 文件不动表；混合态磁盘优先、`ERATW_FORCE_PAK=1`、`bad/bad_apple*.txt` 6,572/6,572 与磁盘逐字符一致、CP932／UTF-8 BOM／缺失 `""`／整数型 `LOADTEXT`·`SAVETEXT` 均验
 - `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 产物 23,813,980 B、`ProductVersion = 1824+v24+EMv18+EEv56+Skiav21`
-- 桌面实机由用户确认通过；未验：Android/SkiaX 实机（内核合并另行）、`@BADAPPLE` 6,572 帧完整播放与帧耗时（抽样＋真包全量直读替代）、`ERATW_FORCE_PAK=1` 完整启动（包内未含 `plugins/`，环境限制）
+- 桌面实机由用户确认通过；未验：`@BADAPPLE` 6,572 帧完整播放与帧耗时（抽样＋真包全量直读替代）、`ERATW_FORCE_PAK=1` 完整启动（包内未含 `plugins/`，环境限制）
+- **Android（SkiaX）**：内核已同步 Skiav21；**Android 版本**：`0.85.1` → `0.86.0`（versionCode 86 → 87）；APK 已构建并由用户实机确认通过
 
 ## [20.1.0] — AnalysisMode 单/多文件编译检查重构（两阶段索引＋目标函数体解析；结构化诊断直写 `Analysis.log`／stdout；`--analysis-all`）
 

@@ -31,7 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／977 warning（Skiav20.1.0 基準と一致）；`Emuera.Headless` Debug 0 error／23 warning；`EncodingHandler.Tests` 305 passed／0 failed
 - 無パック回帰：`已記録 2596`、解析カウント 705337/28090/9284、遅延テーブル 2 点がベースラインとバイト一致、列挙 9877 項目が逐項一致。パック状態（実 `game.pak` 11,929 条目＝ERB 5,357＋bad 6,572）：初回 BuildTable 2596 項＝ZIP CRC/長さ、次回 Loaded；遅延ファイル 1 件変更で Changed 1 件のみ、eager ファイル変更ではテーブル不変；ディスク優先の混在状態、`ERATW_FORCE_PAK=1`、`bad/bad_apple*.txt` 6,572/6,572 がディスクと 1 文字単位で一致、CP932／UTF-8 BOM／欠落 `""`／整数 `LOADTEXT`・`SAVETEXT` を確認
 - `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 成果物 23,813,980 B、`ProductVersion = 1824+v24+EMv18+EEv56+Skiav21`
-- デスクトップ実機はユーザー確認済み；未検証：Android/SkiaX 実機（内核マージは別途）、`@BADAPPLE` 6,572 フレームの通し再生とフレーム時間（抜き取り＋実パック全量直読みで代替）、`ERATW_FORCE_PAK=1` の完全起動（パック内に `plugins/` が無いため環境制限）
+- デスクトップ実機はユーザー確認済み；未検証：`@BADAPPLE` 6,572 フレームの通し再生とフレーム時間（抜き取り＋実パック全量直読みで代替）、`ERATW_FORCE_PAK=1` の完全起動（パック内に `plugins/` が無いため環境制限）
+- **Android（SkiaX）**：カーネル Skiav21 同期済み；**Android バージョン**：`0.85.1` → `0.86.0`（versionCode 86 → 87）；APK ビルド・ユーザー実機確認済み
 
 ## [20.1.0] — AnalysisMode 単一／複数ファイルコンパイル検査の再構築（二段階インデックス＋対象関数本体のみ解析、診断を `Analysis.log`／stdout へ直接出力、`--analysis-all`）
 

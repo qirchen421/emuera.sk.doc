@@ -31,7 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `dotnet build Emuera.sln -c Debug --no-incremental`: 0 error / 977 warning (matches Skiav20.1.0 baseline); `Emuera.Headless` Debug: 0 error / 23 warning; `EncodingHandler.Tests`: 305 passed / 0 failed
 - No-pack regression: `已记录 2596`, parse counts 705337/28090/9284, both lazy tables byte-identical to baseline, 9877 enumerated entries identical; pack mode (real `game.pak`, 11,929 entries = ERB 5,357 + bad 6,572): first BuildTable has 2596 entries = ZIP CRC/length, second run Loaded; changing 1 lazy file yields only 1 Changed, changing an eager file leaves the table untouched; mixed disk-first, `ERATW_FORCE_PAK=1`, `bad/bad_apple*.txt` 6,572/6,572 character-identical to disk, CP932 / UTF-8 BOM / missing `""` / integer `LOADTEXT` and `SAVETEXT` all verified
 - `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` yields 23,813,980 B with `ProductVersion = 1824+v24+EMv18+EEv56+Skiav21`
-- Desktop real-device testing confirmed by the user; not verified: Android/SkiaX real device (kernel merge separate), full 6,572-frame `@BADAPPLE` playback and frame timings (replaced by sampling + full real-pack direct reads), full `ERATW_FORCE_PAK=1` startup (no `plugins/` in pack; environment limitation)
+- Desktop real-device testing confirmed by the user; not verified: full 6,572-frame `@BADAPPLE` playback and frame timings (replaced by sampling + full real-pack direct reads), full `ERATW_FORCE_PAK=1` startup (no `plugins/` in pack; environment limitation)
+- **Android (SkiaX)**: kernel synced to Skiav21; **Android version**: `0.85.1` → `0.86.0` (versionCode 86 → 87); APK built and confirmed on a real device by the user
 
 ## [20.1.0] — AnalysisMode single/multi-file compile checking rebuilt (two-stage label index + target-only function body parsing; structured diagnostics written directly to `Analysis.log`/stdout; `--analysis-all`)
 
