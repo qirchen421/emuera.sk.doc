@@ -26,14 +26,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - ディスク上に `ERB/` が無く `game.pak` のみの場合に `Emuera.Headless` が終了コード 2 で起動できなかった問題を修正
 
-### 検証（概要）
-
-- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／977 warning（Skiav20.1.0 基準と一致）；`Emuera.Headless` Debug 0 error／23 warning；`EncodingHandler.Tests` 305 passed／0 failed
-- 無パック回帰：`已記録 2596`、解析カウント 705337/28090/9284、遅延テーブル 2 点がベースラインとバイト一致、列挙 9877 項目が逐項一致。パック状態（実 `game.pak` 11,929 条目＝ERB 5,357＋bad 6,572）：初回 BuildTable 2596 項＝ZIP CRC/長さ、次回 Loaded；遅延ファイル 1 件変更で Changed 1 件のみ、eager ファイル変更ではテーブル不変；ディスク優先の混在状態、`ERATW_FORCE_PAK=1`、`bad/bad_apple*.txt` 6,572/6,572 がディスクと 1 文字単位で一致、CP932／UTF-8 BOM／欠落 `""`／整数 `LOADTEXT`・`SAVETEXT` を確認
-- `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 成果物 23,813,980 B、`ProductVersion = 1824+v24+EMv18+EEv56+Skiav21`
-- デスクトップ実機はユーザー確認済み；未検証：`@BADAPPLE` 6,572 フレームの通し再生とフレーム時間（抜き取り＋実パック全量直読みで代替）、`ERATW_FORCE_PAK=1` の完全起動（パック内に `plugins/` が無いため環境制限）
-- **Android（SkiaX）**：カーネル Skiav21 同期済み；**Android バージョン**：`0.85.1` → `0.86.0`（versionCode 86 → 87）；APK ビルド・ユーザー実機確認済み
-
 ## [20.1.0] — AnalysisMode 単一／複数ファイルコンパイル検査の再構築（二段階インデックス＋対象関数本体のみ解析、診断を `Analysis.log`／stdout へ直接出力、`--analysis-all`）
 
 ### 追加
@@ -52,20 +44,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - 旧 AnalysisMode で `LabelDictionary.Initialized=false` に起因していた大量の偽陽性（旧全ツリー 11,012 件中 99.6% 以上）、未定義 `CALL` の沈黙、`Analysis.log` の表示バッファ FIFO 切り捨て（最古 1,013 件消失）を解消。引数エラーで `MessageBox` 後に `rc=0` で終了する問題も修正。
 
-### 検証（概要）
-
-- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（Skiav20.0.1 基準と一致）；`Emuera.Headless` Release 0 error／23 warning；`dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 成果物 `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.1.0`。`%TEMP%` 独立スナップショット実測：正例 4 組 `rc=0`・診断 0；負例 N1/N2/N2b/N4/N5/N7 すべて `rc=1` で正しいファイル／行番号を命中（N7 は `[IF_DEBUG]` と `;#;` の両方を検出）、U1–U3 `rc=2` ダイアログなし、U4 は `--CliDebug` 誤指定でも自動終了；対象外分離成立；`--analysis-all` 4525 対象で `lv2=0`（`SELECTCASE` 旧 871→0、`MAKE_STR`/`MAKE_INT` 旧 6,154→0）；非 AnalysisMode ヘッドレス `layout_log` PASS；`Analysis.log` と stdout 診断が行単位一致（60 件サンプル含む）。未検証：デスクトップ GUI 実機長時間回帰、Android 実機/APK。
-
 ## [20.0.1] — 履歴行が `MaxLog` に達した際のブロック占有予約失効を修正（ボックス高さ欠落／後続ブロックの重なり）
 
 ### 修正
 
 - **履歴行が `MaxLog` に達するとブロック占有予約が失効**：`addRangeDisplayLine` で行バッチを追加する際、`displayLineList.Count` が `Config.MaxLog` に達していると、`addDisplayLine` が 1 行追加するごとに先頭行を淘汰するため、ループ終了後の `Count` は `startIdx` のまま；`ApplyBlockPlaceholderReservation(startIdx)` が `Count <= startIdx` で早期リターンし、相対配置の最上位 div の占有行が実体化されず後続ブロックが重なる（履歴 1500 満杯時にスタイル 2 → 従来 → スタイル 2 と切り替えると QOL ページの `rows` が 36 ではなく 10 になることを実測）。修正：ループ前に `deletedLines` の基準値を記録し、ループ後に実際の淘汰数で換算した `max(0, startIdx - evicted)` を有効開始位置として渡す。`MaxLog` 未満では `evicted = 0` で挙動は不変。影響は HTML `<div>` のブロック占有予約（Skiav20+）のみで、ERB 構文・セーブデータ・EWP プロトコルには及ばない。
 - **SkiaX（Android）**：`feature/xamarin` にカーネル修正を同期し、SkiaX 独立コピー `Emuera.Xamarin/Platform/GameView/EmueraConsole.Print.cs` にも同じ修正を適用；**Android バージョン**：`0.85.0` → `0.85.1`（versionCode 85 → 86、対応カーネル Skiav20.0.1）。
-
-### 検証（概要）
-
-- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（基準と一致）；`Emuera.Headless` Release 0 error；`dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` の成果物 `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.0.1`；ヘッドレス比較（`MAX HISTORY LOG LINES:80` 満杯履歴フィクスチャ）修正前 `rows=10`／snapshot 610 行、修正後 `rows=36`／snapshot 636 行（1500 設定と一致）；SkiaX `Emuera.Xamarin.Core` は両 TFM で 0 error。未検証：デスクトップ GUI 実機、Android 実機/APK。
 
 ## [20.0.0] — HTML `<div>` ネストボックスレイアウト（ボックスツリー／自動高さ／ブロック占有／横並び隣接枠線共有）；ヘッドレス入口の既定デバッグモードと `time.log` 修正
 
@@ -87,10 +71,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **読み込み時間ログ `time.log` が常に 0 バイト（WF-5 E2）**：`EmueraConsole.Initialize` で `if (Config.DisplayReport)` ブロック内にあったファイルストリームがブロック終了で解放され Flush もされなかった問題を、メソッドスコープの生存期間＋`try/finally` の Flush/Dispose（`process.Initialize` 失敗の早期 return と例外も対象）に修正。`DISPLAY LOADING REPORT:YES` で `Init:Start`…`Init:End` が正常に出力される。
 
-### 検証（概要）
-
-- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（クリーンなベースラインと一致）；デスクトップ実機スモーク SMOKE-1 は 37 ケース中 36 PASS＋1 観察（透明枠線の制限、非保証）、0 FAIL；ヘッドレス治具で `[IF_DEBUG]`/`;#;` 行と `time.log`（600 B／23 行）を確認。未検証：Android 実機、デスクトップ WF-5 回帰、`process.Initialize` 失敗早期 return（静的論証）。
-
 ## [19.0.1] — 背景色付き HTML div 内の行で `TEXT_BGC` を重ねて描画しない（新版 INFO 枠の二重下地を解消）；F11 全画面の最前面固定を廃止
 
 ### 修正
@@ -106,7 +86,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **FORM 補間 `{}` / `%…%` の一般化（FRM-1）**：両方の区切り記号が任意の式を受け付け、式の静的型で formatter を振り分ける——`String` → `formatPercent`（`LangManager.GetStrlenLang` の全角幅揃え付き）、`Integer`／`Float` → `formatCurlyBrace`（数値 `ToString()`、Float は既定の `double.ToString()`）。`{文字列}`、`%数値%`、`{"リテラル"}`、`%123%`、`{条件 ? "はい" # "いいえ"}` がすべて合法（式三項演算子の区切りは `? #`、`? :` ではない）。通常展開（幅・`LEFT` 揃えを含む）は等価で、空式のエラー文言（`EmptyBrace`／`EmptyPer`）のみ異なる。**`{}` を第一標準、`%…%` を互換フォールバックに降格**
 - **移植不可の境界**：以上は **Skia変体（Skiav19+）** の拡張。原版Emueraは今も `{}` は整数のみ、`%%` は文字列のみで、`{文字列}`／`%数値%` のスクリプトは原版エンジンに移植不可。字句層は未変更で、`%…%` のトップレベル `%`（剰余）は制限が残る。剰余は `{A % 100}` または `%(A % 100)%` と書く
-- **実装と検証（要約）**：`StrForm.FromWordToken` 一箇所のみ変更（`GetEraType()` で統一分岐、型チェックは未削除）。`dotnet build -c Debug --no-incremental` 0 error／977 warning（ベースライン一致）。用例 14/14 通過、旧合法構文の回帰は逐字一致
+- **実装（要約）**：`StrForm.FromWordToken` 一箇所のみ変更（`GetEraType()` で統一分岐、型チェックは未削除）
 
 ### 修正
 
@@ -173,12 +153,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - CP932 へのフォールバックは UTF-8 デコード失敗時のみ。ファイル不在・アクセス拒否などの I/O エラーはそのまま送出し、ロード失敗を成功として報告しない
 - ストリーム検出は成功・例外の双方で呼び出し元の位置を復元。CSV エラー行のエコーは実際に読んだファイルからエンコーディングを検出
 
-### 検証（2026-11-17）
-
-- デスクトップ：`resources/` に画像も CSV も無いディレクトリでタイトルまで到達、抽出 411 スプライトで `NULL=0`／未生成 0。インデックスモードと退化モードで 411×10 フィールドに差異なし。インデックス全量 3,374 件／572.4 MiB が `ZipArchive` の読み取りと逐条バイト一致
-- `Emuera.csproj`／`Emuera.Headless.csproj` ともに 0 error。開発リポジトリ 17.4 のウィンドウ起動／立ち絵／背景のスモークにユーザーが「テスト通過」と回答
-- Android：Core デュアル TFM 0 error、APK 0 error。ユーザー実機テスト通過
-
 ***
 
 ## [17.2.0] — EWP のボタン面と再描画タイミング（G1／H5）＋ ホバー維持
@@ -203,17 +177,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **tooltip の判定を内容キーへ**（`Title`＋ボタン自身のテキスト＋`PointX,Width`）: 参照比較では全画面再レイアウトの画面で毎フレーム吹き出しがリセットされ、400 ms の遅延が成立しなかった
 - `endTimer`×2／`InputMouseKey`／`endMacro` の `MoveMouse` フォールバックを削除（`inputReq.NeedValue` の時だけ動き、物理座標を読んでいた）
 
-### 未検証
-
-- ホバー／tooltip の GUI 目視細部（ユーザーは動くマップでハイライト常時点灯・tooltip 正常をスモーク済み）
-- Android 実機（SkiaX 側はデュアル TFM ビルドのみ）
-
-### 検証（2026-11-05）
-
-- `dotnet build Emuera.sln -c Debug` 0 error（既存 CA 警告 971 件）。`Emuera.Headless` 0 error
-- eraWire `g1_button_gate`／`h5_redraw_gate`／`g3_sprite_rt_gate`／`g4_title_img_gate`／`imgset6_fe_probe` PASS。`t7_docs_audit` PASS
-- eraWire `pixel_frame_gate --headless` PASS
-
 ***
 
 ## [17.1.0] — 実行時スプライト無効化（R-IMG-1b）
@@ -228,14 +191,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - 失効済み rev は `sprite.data.fail{code:"expired"}` を返す（`not_found` ではない）。`ClearDisplay`／`sys.title` は例外で、スナップショットと `expired` を同時に破棄し旧 rev は `not_found`
 - **バージョン署名**: `Skiav17` → `Skiav17.1`
-
-### 未検証
-
-- 実 `MOB_SYSTEM` のプレビュー再構築チェーンの目視確認
-
-### 検証（2026-11-04）
-
-- eraWire `rimg1b_sprite`／`rimg1b_fe`／`tierb` PASS。`t7_ci` 15 スイート PASS
 
 ***
 
@@ -253,17 +208,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **メモリ最適化**：ERB/CSV コンパイル完了後に `Preload.ClearAndCompact()`（ソースキャッシュ解放＋完全圧縮 GC＋LOH `CompactOnce`。eraTW 実測：タイトル画面ワーキングセット 1.08 GB → 0.67 GB、ロード後 1.36 GB → 1.01 GB）。`SharedBitmapCache` を「最大 200 枚」から **256 MB ハードバイト予算の LRU** に変更、`AnimSpriteCache` に 256 MB フレームバイト予算を追加、`SKBitmap.Decode` をグローバルロック外へ移動
 - **バージョン署名**：`Skiav16.6.15` → `Skiav17`（`1824+v24+EMv18+EEv56+Skiav17`）
-
-### 未検証
-
-- GUI `Emuera.exe --ewp`＋最小化起動の boot 競合（`meta.state` が boot のまま、約 50% で再現。bg 機能とは無関係で、起動面の課題として保留）
-
-### 検証（2026-11-04）
-
-- `dotnet build Emuera.sln -c Debug` 0 error（既存 CA 警告 950 件）；eraWire `rimg1a_bg_gate` PASS（`bg.set`×20／`bg.data` 8 rev／`bgDropped=14`／`bgSkippedIdentical 0→2`／`pending` 正例／旧 FE はゼロイベント）
-- eraWire `t7_ci` 12 スイート機能全 PASS（`n2` テキストハッシュを本版 GUI エンジンで実行）
-- headless 実 staging（4100 ERB）初行 7.7 秒／ワーキングセット 732 MiB（描画なし口径）
-- 音声の聴感・GUI スクリーンショット・VN 体感はユーザー側スモーク
 
 ***
 
@@ -283,13 +227,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `hello.caps` に `audio.instances`／`audio.bus`／`audio.transitions`／`audio.meta` を追加（旧 FE は無視）
 - hello.ok 前の音声意図は v1 shadow に記録し `audio.sync` で再構築。v0.2／audio なしは従来どおり破棄（再送なし）
 
-### 検証（2026-10-31）
-
-- eraWire `r_aud_wire.py --g1v1` **PASS 139/139**：55 ハンドル（44 新＋11 旧）の遅延接続 sync 75,031 B ≤128 KiB、sync がセッション最初の v1 イベント、強奪／`steal:none`／曲上限、`STOPSOUND`×`deferred`、未知ハンドル回供、`no_device` 閉鎖と `restored`、`bus`／`transitions`／`meta` 欠如の降格マトリクス
-- v0.2 零回帰：`--g1` 120/120、`--g4` 旧 FE は v1 イベント 0 件
-- 実機／聴感／PCM はユーザー側スモーク。⛔ 音声可用とは宣言しない
-- バージョン署名：`Skiav16.6.12` → `Skiav16.6.13`
-
 ***
 
 ## [16.6.12] — EWP div.children 内のアニメーションフレーム表（N-4 収口）
@@ -298,11 +235,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **div 子ノード img に任意 `anim{count,delays}`**：最上位 span と同形（cap `sprite.export`）。従来は最上位行内 `<img>` のみがフレーム表を持ち、`div.children` 内のアニメスプライトは静的画像として扱われていた。旧 FE はこのキーを無視し、プロトコル版数は不変
 - `sprite.req` の負 rev は従来どおりアニメフレーム疑似キー（`frame = -rev-1`）。div 内アニメも同じオンデマンド取得経路を共有する
-
-### 検証
-
-- eraWire `r3c_anim_gate` の div 用例 PASS：実 `<div><img anim></div>` の child span が `anim{count,delays}` を持ち、疑似 rev 取得フレームがソースフレームと画素一致。Godot FE のオフライン検査で div 子の取得／ヒット／位相が独立
-- バージョン署名：`Skiav16.6.11` -> `Skiav16.6.12`
 
 ***
 
@@ -314,12 +246,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`sprite.req` の負 rev＝アニメフレーム疑似キー**（`frame = -rev-1`）：そのフレームを既存の LRU／rev／失敗セマンティクス（96 件 / 32 MiB）に載せてオンデマンド取得。成功時は `sprite.data{…,"frame":k}` と `rev` に疑似キーを返し、失敗時は `sprite.data.fail`
 - `SpriteAnime` / `SpriteAnimated` に `FrameCount`・`GetDelays()`・フレーム指定描画を追加
 
-### 検証
-
-- eraWire `r3c_anim_gate` **PASS（両型）**：動画 webp（159 フレーム×270×270）のフレーム 0/79/158、ANIME CSV（121 フレーム×500×500×42 ms）のフレーム 0/60/120 が、いずれもソースと画素一致。FE のオフライン描画テストも PASS
-- 訂正：以前の「l13 webp は静的先頭フレームになる」という観察は**成立しない**——その時使ったのは本機能を含まない 16.6.10 ビルドだった
-- バージョン署名：`Skiav16.6.10` -> `Skiav16.6.11`
-
 ***
 
 ## [16.6.10] — EWP `sys.scroll`（プログラム制御スクロール）とスナップショットのスクロール位置
@@ -329,11 +255,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - FE→VM `sys.scroll{value|delta}`：マウスホイールと同じ状態経路（`ScrollValue → NotifyUserScrolled → RefreshStrings(true)`）、`[0, ScrollMaximum]` に clamp
 - `sys.state` / `snapshot.full` に任意 `scroll{value,max,visible,top}`（`visible=floor(RenderHeight/LineHeight)`、`top=可視窓の先頭行`）を追加。旧 FE は無視
 
-### 検証
-
-- eraWire `r3b2_visible_gate` PASS：clock 行 780/842 → 792（top 741）、GUI⇄FE 各辺差 0/0/0/0；title 回帰なし
-- バージョン署名：`Skiav16.6.9` -> `Skiav16.6.10`
-
 ***
 
 ## [16.6.9] — ボタン矩形の導出/自己検査を表示リストの真の底へ（rect 被覆の根因）
@@ -342,11 +263,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `GetSelectableButtonRects`/`HitTestButtonAt` の底行を `ScrollValue-1`（`ScrollMaximum` が 41–50 行古い）から `displayLineList.Count-1` へ。最新行の rect が画面外に落ちない
 - `sys.state.rectDiag`（失敗理由の分布）と `renderInvalid` 起動競合ガード（退化 rect を出さずクリーンに降格）
-
-### 検証
-
-- 実機：メインメニュー 54/54、セーブ 39/46、メニュー画面 rect 実クリック PASS；`rect_gate` R1–R7 不変
-- バージョン署名：`Skiav16.6.8` -> `Skiav16.6.9`
 
 ***
 
@@ -361,11 +277,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - 兄弟 div が複数あるとき wire `text` が最後の div だけになる直列化不具合（`ConsoleButtonString.ToString` をローカル builder 化）
 - `ConsoleDivPart` に読み取り専用ビューを追加（spans 直列化用）
 
-### 検証
-
-- 実 eratw `bodyGraph_*`：1 行 11 div／37 子 span／5 実行時 rt；GUI⇄FE 5 図各辺差 0
-- バージョン署名：`Skiav16.6.7` -> `Skiav16.6.8`
-
 ***
 
 ## [16.6.7] — 行内実行時ピクセル W0 収口（cm は明示失敗／スナップショット再署名 rev）
@@ -374,11 +285,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `CaptureInline` が実際の `ColorMatrix` を受け取る：cm 付きでも rev を割り当て、要求は `not_exportable/color_matrix`（未フィルタの成功画像を返さない）
 - `snapshot.full` は保持中の rt 行の spans を再構築し、再キャプチャして新しい rev を発行。旧 rev は不変、容量外は明示 `expired`
-
-### 検証
-
-- G1/G2/G3（`r3b2_inline_gate`／`r3b2_integration_gate`）＋ live `rerun-w0` PASS
-- バージョン位 `Skiav16.6.7`
 
 ***
 
@@ -389,11 +295,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `legacy.line` / `snapshot.full.lines[]` に任意 `spans`（cap `legacy.spans` でゲート）：コードポイント偏移；text/img/shape/div/unsupported；解析色/x/advance/draw；`text`/`AltText` は不変
 - `sys.state` に `spansEnabled/spansEmitted/spansSkipped`
 
-### 検証
-
-- `r3b_spans_gate`／`r3b1_fe_gate`（実イベント流含む）PASS；n2 テキスト hash 不変
-- バージョン署名：`Skiav16.6.5` -> `Skiav16.6.6`
-
 ***
 
 ## [16.6.5] — `meta.metrics` に描画原点/ベースライン/既定色を追加
@@ -402,11 +303,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `originX`（テキスト/img/rect のみ。div 背景/枠には加算しない）、`baselineOffset`、`foreColor`/`bgColor`；旧 FE は無視、`hello.proto` は据え置き
 
-### 検証
-
-- `text_pixel_gate`／`fdiv_gate`／V8 全回帰 PASS
-- バージョン署名：`Skiav16.6.4` -> `Skiav16.6.5`
-
 ***
 
 ## [16.6.4] — `HTML_PRINT_ISLAND` の div 描画修正
@@ -414,11 +310,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### 修正
 
 - island 行だけ `DrawDivInline` を許可（通常行は escapedParts のまま＝二重描画防止）；三面（デスクトップ GUI／デスクトップ pixel／headless pixel）で bbox 各辺差 0
-
-### 検証
-
-- `island_probe` 三面 bbox 各辺差 0；C2-island カード収口
-- バージョン位 `Skiav16.6.4`
 
 ***
 
@@ -429,11 +320,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ConsoleDivPart` の開始タグは、先頭子行が左寄せ以外のとき `align='center'|'right'` を付与（左寄せは省略＝大半の行テキストは不変）。`legacy.line` はプレーンテキスト直列化で `<p align>` が落ちていたため、フロントエンドが div 内テキストの整列を復元できなかった
 - 属性の追加のみ。描画/レイアウトは不変。旧フロントエンドは未知属性を無視
 
-### 検証
-
-- `dotnet build` 0 error；eraWire `fdiv_gate` U/R/L/G PASS（n2/r1/c3 回帰含む）；V8-A/V8-B 再実行は eraWire E4 カード §12 参照
-- バージョン署名：`Skiav16.6.2` → `Skiav16.6.3`
-
 ***
 
 ## [16.6.2] — レイヤー描画の座標基準を統一（+2px ずれ修正）
@@ -443,11 +329,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ImageLayer` の描画 Y は `graph.LocalClipBounds`（デスクトップ SKControl 実測 1802×923）を使っており、文字/CBG の `window.RenderWidth/RenderHeight`（1782×921）と基準が異なっていた ⇒ レイヤー全体が +2px ずれていた。`window.RenderWidth/RenderHeight` に統一し、`sprite.set` の `y+renderH-h` と実描画を一致
 - 影響は GUI/pixel のレイヤー描画位置（-2px）のみ。headless では両者同値で挙動不変
 
-### 検証
-
-- eraWire E4：V8-A/V8-B mask 100%、shift [0,0]、maxDiff ≤1；`r2_gate`（live/realPixel 含む）/`c3`/`r1`/`fdiv`/`n2` 回帰 PASS
-- バージョン署名：`Skiav16.6.1` → `Skiav16.6.2`
-
 ***
 
 ## [16.6.1] — legacy.line で div 色の alpha を保持（半透明 div の合成忠実化）
@@ -456,11 +337,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `ConsoleDivPart` の `color` / `bcolor` タグを ARGB 直列化へ：不透明は従来通り 6 桁 `#RRGGBB`、半透明は 8 桁 `#AARRGGBB` を出力（`HtmlManager.GetColorToStringArgb` と `Utils.AddColorParamArgb` / `AddColorParam4Argb` を追加）。`GetColorToString` は不変（フォント色・図形・クリップボードは従来通り）
 - 影響は div タグの本文のみ。GUI/pixel の描画経路は不変。既定 Flan の `0x807B0000` が `legacy.line` で `#7B0000` に落ちていた問題を修正
-
-### 検証
-
-- `dotnet build` 0 error、`n2` テキスト hash は同一、`fdiv_gate` U/R/L PASS、E4-A 回帰 PASS
-- バージョン署名：`Skiav16.6.0` → `Skiav16.6.1`
 
 ***
 

@@ -26,14 +26,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - 修复磁盘无 `ERB/` 目录、仅有 `game.pak` 时 `Emuera.Headless` 以退出码 2 无法启动的问题
 
-### 验证（概要）
-
-- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／977 warning（与 Skiav20.1.0 基线一致）；`Emuera.Headless` Debug 0 error／23 warning；`EncodingHandler.Tests` 305 passed／0 failed
-- 无包回归：`已记录 2596`、解析计数 705337/28090/9284、懒表两件与基线逐字节一致、枚举 9877 项逐项一致。包态（真 `game.pak` 11,929 条＝ERB 5,357＋bad 6,572）：首次 BuildTable 2596 项＝ZIP CRC/长度、二次 Loaded；改 1 个懒文件仅 1 项 Changed，改 eager 文件不动表；混合态磁盘优先、`ERATW_FORCE_PAK=1`、`bad/bad_apple*.txt` 6,572/6,572 与磁盘逐字符一致、CP932／UTF-8 BOM／缺失 `""`／整数型 `LOADTEXT`·`SAVETEXT` 均验
-- `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 产物 23,813,980 B、`ProductVersion = 1824+v24+EMv18+EEv56+Skiav21`
-- 桌面实机由用户确认通过；未验：`@BADAPPLE` 6,572 帧完整播放与帧耗时（抽样＋真包全量直读替代）、`ERATW_FORCE_PAK=1` 完整启动（包内未含 `plugins/`，环境限制）
-- **Android（SkiaX）**：内核已同步 Skiav21；**Android 版本**：`0.85.1` → `0.86.0`（versionCode 86 → 87）；APK 已构建并由用户实机确认通过
-
 ## [20.1.0] — AnalysisMode 单/多文件编译检查重构（两阶段索引＋目标函数体解析；结构化诊断直写 `Analysis.log`／stdout；`--analysis-all`）
 
 ### 新增
@@ -52,20 +44,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - 消除旧 AnalysisMode 因 `LabelDictionary.Initialized=false` 产生的假阳性（旧全树 11,012 条告警中 ≥99.6%）、`CALL` 未定义静默黑洞与 `Analysis.log` 经显示缓冲 FIFO 截断（曾丢最早 1,013 条）；参数错误不再弹 `MessageBox` 后以 `rc=0` 退出。
 
-### 验证（概要）
-
-- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（与 Skiav20.0.1 基线一致）；`Emuera.Headless` Release 0 error／23 warning；`dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 产物 `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.1.0`。`%TEMP%` 独立快照实测：正控 4 组 `rc=0`、0 诊断；负控 N1/N2/N2b/N4/N5/N7 全部 `rc=1` 命中正确文件/行号（N7 覆盖 `[IF_DEBUG]` 与 `;#;`），U1–U3 `rc=2` 无弹窗、U4 误带 `--CliDebug` 自动退出；目标隔离成立；`--analysis-all` 4525 目标 `lv2=0`（`SELECTCASE` 旧 871→0、`MAKE_STR`/`MAKE_INT` 旧 6,154→0）；非 AnalysisMode 无头 `layout_log` PASS；`Analysis.log` 与 stdout 诊断逐行一致（含 60 条样本）。未验：桌面 GUI 实机长时间回归、Android 实机/APK。
-
 ## [20.0.1] — 修复历史行满 `MaxLog` 时块占位预约失效（盒高丢失／后续块重叠）
 
 ### 修复
 
 - **历史行满 `MaxLog` 时块占位预约失效**：`addRangeDisplayLine` 追加行批次时，若 `displayLineList.Count` 已达 `Config.MaxLog`，`addDisplayLine` 每追加一行即淘汰头部一行，循环结束 `Count` 仍等于 `startIdx`，`ApplyBlockPlaceholderReservation(startIdx)` 因 `Count <= startIdx` 提前返回 ⇒ 相对定位顶层 div 的块占位行未物化，后续块上移重叠（实测历史行 1500 满时样式二切回传统界面再切回样式二，QOL 页 `rows` 仅 10 而非 36）。修复：循环前记录 `deletedLines` 基线，循环后按实际淘汰数折算 `max(0, startIdx - evicted)` 作有效起点；`MaxLog` 未满时 `evicted = 0`，行为不变。仅影响 HTML `<div>` 块占位预约（Skiav20+），不涉 ERB 语法、存档、EWP 协议。
 - **SkiaX（Android）**：`feature/xamarin` 同步内核修复，SkiaX 独立副本 `Emuera.Xamarin/Platform/GameView/EmueraConsole.Print.cs` 同修；**Android 版本**：`0.85.0` → `0.85.1`（versionCode 85 → 86，对应内核 Skiav20.0.1）。
-
-### 验证（概要）
-
-- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（与基线一致）；`Emuera.Headless` Release 0 error；`dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 产物 `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.0.1`；无头对照（`MAX HISTORY LOG LINES:80` 满历史夹具）修前 `rows=10`／snapshot 610 行，修后 `rows=36`／snapshot 636 行（与 1500 配置一致）；SkiaX `Emuera.Xamarin.Core` 双 TFM 构建 0 error。未验：桌面 GUI 实机、Android 实机/APK。
 
 ## [20.0.0] — HTML `<div>` 嵌套盒布局（嵌套盒树／自动高度／块占位／横排相邻边框共享）；无头入口默认调试模式与 `time.log` 修复
 
@@ -87,10 +71,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **加载耗时日志 `time.log` 恒为 0 字节（WF-5 E2）**：`EmueraConsole.Initialize` 中原在 `if (Config.DisplayReport)` 块内即释放且未 Flush 的文件流改为方法级生命周期，并以 `try/finally` Flush/Dispose（覆盖 `process.Initialize` 失败早退与异常路径）；`DISPLAY LOADING REPORT:YES` 下正常写出 `Init:Start`…`Init:End`。
 
-### 验证（概要）
-
-- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／978 warning（与干净基线一致）；桌面实机冒烟 SMOKE-1 37 用例 36 PASS＋1 观察（透明边限制，不承诺）、0 FAIL；无头夹具复核 `[IF_DEBUG]`/`;#;` 行与 `time.log`（600 B／23 行）通过。未验：Android 实机、桌面 WF-5 回归、`process.Initialize` 失败早退路径（静态论证）。
-
 ## [19.0.1] — 填色 HTML div 内的行不再叠加绘制 `TEXT_BGC` 行背景（消除新版 INFO 框体双层衬底）；F11 全屏去置顶
 
 ### 修复
@@ -106,7 +86,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **FORM 插值 `{}` / `%…%` 通用化（FRM-1）**：两种定界符都接受任意表达式，按表达式的静态类型分派 formatter——`String` → `formatPercent`（含 `LangManager.GetStrlenLang` 全角宽度对齐），`Integer`／`Float` → `formatCurlyBrace`（数值 `ToString()`，Float 默认 `double.ToString()`）。`{字符串}`、`%数值%`、`{"字面量"}`、`%123%`、`{条件 ? "是" # "否"}` 均合法（表达式三元分隔符是 `? #`，不是 `? :`）；两者常规展开（含宽度与 `LEFT` 对齐）行为等价，仅空表达式报错文案（`EmptyBrace`／`EmptyPer`）不同。**`{}` 为第一标准，`%…%` 降为兼容兜底**
 - **不可移植边界**：以上为 **Skia 变体（Skiav19+）** 扩展；原版 Emuera 仍是 `{}` 只收整数、`%%` 只收字符串，`{字符串}`／`%数值%` 脚本不可移植到原版引擎。词法层未改，`%…%` 顶层 `%`（取模）仍受限，取模请写 `{A % 100}` 或 `%(A % 100)%`
-- **实现与验证（摘要）**：仅改 `StrForm.FromWordToken` 一处（按 `GetEraType()` 统一分派，未删类型检查）；`dotnet build -c Debug --no-incremental` 0 error／977 warning（与基线一致）；14/14 用例通过，原合法语法回归逐字符一致
+- **实现（摘要）**：仅改 `StrForm.FromWordToken` 一处（按 `GetEraType()` 统一分派，未删类型检查）
 
 ### 修复
 
@@ -173,12 +153,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - 仅当 UTF-8 解码失败才回退 CP932；文件不存在、拒绝访问等 I/O 错误原样上抛，不把装载失败报告为成功
 - 流探测在成功与异常路径都恢复调用方位置；CSV 错误源行回显按实际读取的文件探测编码
 
-### 验证（2026-11-17）
-
-- 桌面：`resources/` 零图片、零 CSV 的目录下能正常进标题，411 个抽样精灵 `NULL=0`／未创建 0；索引态与退化态 411×10 字段 0 差异；索引态全量 3,374 条／572.4 MiB 与 `ZipArchive` 逐条字节相等
-- `Emuera.csproj`／`Emuera.Headless.csproj` 均 0 error；用户对开发仓 17.4 的窗口启动／立绘／背景冒烟回复「测试通过」
-- Android：Core 双 TFM 0 error、APK 0 error；用户真机实测通过
-
 ***
 
 ## [17.2.0] — EWP 按钮面与重绘时序（G1／H5）＋ 悬停保活
@@ -203,17 +177,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **tooltip 判据改内容键**（`Title`＋按钮自身文本＋`PointX,Width`）：此前按引用判等，整屏重排的界面上气泡每帧复位、400 ms 延时永远等不到；`lastPointingString` 仍按引用供 rikaichan
 - 删除 `endTimer`×2／`InputMouseKey`／`endMacro` 的 `MoveMouse` 兜底（只在 `inputReq.NeedValue` 下触发且读物理坐标）
 
-### 未验收
-
-- 悬停／tooltip 的 GUI 人眼细验（用户已冒烟：动态地图高亮常亮、tooltip 正常）
-- Android 真机（SkiaX 侧只验双 TFM 构建）
-
-### 验收（2026-11-05）
-
-- `dotnet build Emuera.sln -c Debug` 0 error（既有 CA 警告 971 条）；`Emuera.Headless` 0 error
-- eraWire `g1_button_gate`／`h5_redraw_gate`／`g3_sprite_rt_gate`／`g4_title_img_gate`／`imgset6_fe_probe` PASS；`t7_docs_audit` PASS
-- eraWire `pixel_frame_gate --headless` PASS
-
 ***
 
 ## [17.1.0] — 运行期 sprite 失效面（R-IMG-1b）
@@ -228,14 +191,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - 失效快照的旧 rev 回 `sprite.data.fail{code:"expired"}`（不是 `not_found`）。`ClearDisplay`／`sys.title` 例外：快照与 `expired` 一起清空，旧 rev 回 `not_found`
 - **版本签名**：`Skiav17` → `Skiav17.1`
-
-### 未验收
-
-- 真实 `MOB_SYSTEM` 预览重建链的人眼确认
-
-### 验收（2026-11-04）
-
-- eraWire `rimg1b_sprite`／`rimg1b_fe`／`tierb` PASS；`t7_ci` 15 套件 PASS
 
 ***
 
@@ -253,17 +208,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **内存优化**：ERB/CSV 编译完成后 `Preload.ClearAndCompact()`（清源码缓存＋一次完整压缩 GC＋LOH `CompactOnce`；eraTW 实测标题界面工作集 1.08 GB → 0.67 GB、读档后 1.36 GB → 1.01 GB）。`SharedBitmapCache` 由「最多 200 张」改为 **256 MB 硬字节预算 LRU**；`AnimSpriteCache` 增 256 MB 帧字节预算；`SKBitmap.Decode` 移出全局锁
 - **版本签名**：`Skiav16.6.15` → `Skiav17`（`1824+v24+EMv18+EEv56+Skiav17`）
-
-### 未验收
-
-- GUI `Emuera.exe --ewp`＋最小化启动的 boot 竞态（`meta.state` 停在 boot，~50% 复现；与 bg 功能无关，归启动面待查）
-
-### 验收（2026-11-04）
-
-- `dotnet build Emuera.sln -c Debug` 0 error（950 条既有 CA 警告）；eraWire `rimg1a_bg_gate` PASS（`bg.set`×20／`bg.data` 8 rev／`bgDropped=14`／`bgSkippedIdentical 0→2`／`pending` 正例／旧 FE 零事件）
-- eraWire `t7_ci` 12 套件功能全 PASS（`n2` 文本 hash 用本版 GUI 引擎跑通）
-- headless 真实 staging（4100 ERB）首行 7.7 s／工作集 732 MiB（无渲染口径）
-- 音频听感／GUI 截图／VN 体感仍由用户冒烟
 
 ***
 
@@ -283,13 +227,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `hello.caps` 增 `audio.instances`／`audio.bus`／`audio.transitions`／`audio.meta`（旧 FE 忽略）
 - hello.ok 前的音频意图记入 v1 shadow，v1 会话由 `audio.sync` 重建；v0.2／无 audio 仍按冻结语义丢弃（不补发）
 
-### 验证（2026-10-31）
-
-- eraWire `r_aud_wire.py --g1v1` **PASS 139/139**：55 句柄（44 新＋11 旧）晚连接 sync 75,031 B ≤128 KiB、sync 为会话首条 v1 事件、抢占／`steal:none`／曲目上限、`STOPSOUND`×`deferred`、未知句柄回供、`no_device` 闭锁与 `restored`、缺 `bus`／`transitions`／`meta` 的降级矩阵
-- v0.2 零回归：`--g1` 120/120；`--g4` 旧 FE 0 条 v1 事件
-- 真实设备／听感／PCM 仍由用户冒烟，⛔ 不宣称音频可用
-- 版本签名：`Skiav16.6.12` → `Skiav16.6.13`
-
 ***
 
 ## [16.6.12] — EWP div.children 内的动画帧表（N-4 收口）
@@ -298,11 +235,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **div 子节点 img 增可选 `anim{count,delays}`**：与顶层 span 同形（cap `sprite.export`）。此前只有顶层行内 `<img>` 带帧表，`div.children` 里的动画精灵被当作静态图；旧 FE 忽略该键，无协议版本变化
 - `sprite.req` 负 rev 语义不变（`frame = -rev-1`），div 内动画复用同一按需取帧路径
-
-### 验证
-
-- eraWire `r3c_anim_gate` div 用例 PASS：真实 `<div><img anim></div>` 的 child span 带 `anim{count,delays}`，按伪 rev 取帧与源帧逐像素一致；Godot FE 离线断言 div 子节点的请求/命中/相位独立
-- 版本签名：`Skiav16.6.11` -> `Skiav16.6.12`
 
 ***
 
@@ -314,12 +246,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **`sprite.req` 支持负 rev＝动画帧伪键**（`frame = -rev-1`）：按需把该帧载入既有 LRU／rev／失败语义（96 项 / 32 MiB），成功回 `sprite.data{…,"frame":k}` 且 `rev` 回显伪键，失败走 `sprite.data.fail`
 - `SpriteAnime` / `SpriteAnimated` 增 `FrameCount`、`GetDelays()`、按帧绘制
 
-### 验证
-
-- eraWire `r3c_anim_gate` **PASS（两型都验）**：动图 webp（159 帧×270×270）的帧 0/79/158、ANIME CSV（121 帧×500×500×42 ms）的帧 0/60/120，均与源帧逐像素一致；FE 离线渲染测试 PASS
-- 更正：早前「l13 webp 在本构建走静态首帧」的观察**不成立**——那次用的是尚未包含本特性的 16.6.10 构建
-- 版本签名：`Skiav16.6.10` -> `Skiav16.6.11`
-
 ***
 
 ## [16.6.10] — EWP `sys.scroll`（程序化滚动）与快照滚动位置
@@ -329,11 +255,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - FE→VM `sys.scroll{value|delta}`：与鼠标滚轮同一状态路径（`ScrollValue → NotifyUserScrolled → RefreshStrings(true)`），clamp 到 `[0, ScrollMaximum]`
 - `sys.state` / `snapshot.full` 增可选 `scroll{value,max,visible,top}`（`visible=floor(RenderHeight/LineHeight)`，`top=可见窗口首行`）；旧 FE 忽略
 
-### 验证
-
-- eraWire `r3b2_visible_gate` PASS：clock 行 780/842 → 滚 792（top 741），GUI⇄FE 逐边 0/0/0/0；title 未回归
-- 版本签名：`Skiav16.6.9` -> `Skiav16.6.10`
-
 ***
 
 ## [16.6.9] — 按钮矩形导出/自检改用显示列表真底（rect 覆盖根因）
@@ -342,11 +263,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `GetSelectableButtonRects`/`HitTestButtonAt` 底行弃 `ScrollValue-1`（`ScrollMaximum` 陈旧 41–50 行）→ `displayLineList.Count-1`；最新行 rect 不再落到屏幕外
 - `sys.state.rectDiag` 失败原因分布＋`renderInvalid` 启动竞态守卫（整轮干净降级，不发退化 rect）
-
-### 验证
-
-- 真机：主菜单 54/54、存档 39/46、菜单屏 rect 真点击 PASS；`rect_gate` R1–R7 逐值不变
-- 版本签名：`Skiav16.6.8` -> `Skiav16.6.9`
 
 ***
 
@@ -361,11 +277,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - 多兄弟 div 的 wire `text` 只剩最后一个 div 的序列化缺陷（`ConsoleButtonString.ToString` 改局部 builder）
 - `ConsoleDivPart` 增只读视图供 spans 序列化
 
-### 验证
-
-- 真实 eratw `bodyGraph_*`：一行 11 div／37 子 span／5 运行期 rt；GUI⇄FE 5 图逐边 0
-- 版本签名：`Skiav16.6.7` -> `Skiav16.6.8`
-
 ***
 
 ## [16.6.7] — 行内运行期像素 W0 收口（cm 明确失败／快照重签 rev）
@@ -374,11 +285,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `CaptureInline` 接收实际 `ColorMatrix`：带 cm 仍分配 rev，请求回 `not_exportable/color_matrix`，不再返回未滤镜成功图
 - `snapshot.full` 对 retained 且含 rt 的行重建 spans、重捕获并签发新 rev；旧 rev 不可变，容量外明确 `expired`
-
-### 验证
-
-- G1/G2/G3（`r3b2_inline_gate`／`r3b2_integration_gate`）＋ live `rerun-w0` PASS
-- 版本位 `Skiav16.6.7`
 
 ***
 
@@ -389,11 +295,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `legacy.line` / `snapshot.full.lines[]` 可选 `spans`（cap `legacy.spans` 门控）：码点偏移；text/img/shape/div/unsupported；解析色/x/advance/draw；`text`/`AltText` 不变
 - `sys.state` 增 `spansEnabled/spansEmitted/spansSkipped`
 
-### 验证
-
-- `r3b_spans_gate`／`r3b1_fe_gate`（含真实事件流）PASS；n2 文本 hash 不变
-- 版本签名：`Skiav16.6.5` -> `Skiav16.6.6`
-
 ***
 
 ## [16.6.5] — `meta.metrics` 增绘制原点/基线/默认色
@@ -402,11 +303,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `originX`（仅文本/img/rect；div 背景/边框不加）、`baselineOffset`、`foreColor`/`bgColor`；旧 FE 忽略，不翻 `hello.proto`
 
-### 验证
-
-- `text_pixel_gate`／`fdiv_gate`／V8 全回归 PASS
-- 版本签名：`Skiav16.6.4` -> `Skiav16.6.5`
-
 ***
 
 ## [16.6.4] — `HTML_PRINT_ISLAND` div 落画修复
@@ -414,11 +310,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### 修复
 
 - island 行独占 `DrawDivInline`，普通行仍走 escapedParts 避免二重绘；三端（桌面 GUI／桌面 pixel／headless pixel）bbox 逐边差 0
-
-### 验证
-
-- `island_probe` 三端 bbox 逐边 0；C2-island 卡收口
-- 版本位 `Skiav16.6.4`
 
 ***
 
@@ -429,11 +320,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ConsoleDivPart` 的开放标签在子行非左对齐时追加 `align='center'|'right'`（取自首个子行；左对齐不写，旧文本不变）。`legacy.line` 是纯文本序列化，原先丢失 `<p align>`，前端无法还原 div 内文字对齐
 - 仅新增属性，不改绘制/布局；旧前端忽略未知属性
 
-### 验证
-
-- `dotnet build` 0 error；eraWire `fdiv_gate` U/R/L/G PASS（含 n2/r1/c3 回归）；V8-A/V8-B 复跑见 eraWire E4 卡 §12
-- 版本签名：`Skiav16.6.2` -> `Skiav16.6.3`
-
 ***
 
 ## [16.6.2] — 图层绘制坐标基准统一（修正 +2px 偏移）
@@ -443,11 +329,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ImageLayer` 的绘制 Y 原用 `graph.LocalClipBounds`（桌面 SKControl 实测 1802×923），与文字/CBG 使用的 `window.RenderWidth/RenderHeight`（1782×921）不同源 ⇒ 图层整体 +2px。现统一到 `window.RenderWidth/RenderHeight`，与 `sprite.set` 的 `y+renderH-h` 语义一致
 - 仅影响 GUI/pixel 的图层落画位置（-2px）；headless 下两者同值，行为不变
 
-### 验证
-
-- eraWire E4：V8-A/V8-B mask 100%、shift [0,0]、maxDiff ≤1；`r2_gate`（含 live/realPixel）/`c3/r1/fdiv/n2` 回归 PASS
-- 版本签名：`Skiav16.6.1` → `Skiav16.6.2`
-
 ***
 
 ## [16.6.1] — `legacy.line` 保留 div 颜色 alpha（半透明 div 合成保真）
@@ -456,11 +337,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `ConsoleDivPart` 的 `color` / `bcolor` 标签改走 ARGB 序列化：不透明仍为 6 位 `#RRGGBB`，半透明输出 8 位 `#AARRGGBB`（新增 `HtmlManager.GetColorToStringArgb` 与 `Utils.AddColorParamArgb` / `AddColorParam4Argb`）。`GetColorToString` 不变（字体色/形状/剪贴板仍走 6 位）
 - 仅影响 div 标签文本；GUI/pixel 绘制路径不变。修复默认 Flan `0x807B0000` 在 `legacy.line` 被写成 `#7B0000` 的问题
-
-### 验证
-
-- `dotnet build` 0 error，`n2` 文本 hash 同基线，`fdiv_gate` U/R/L PASS，E4-A 回归 PASS
-- 版本签名：`Skiav16.6.0` → `Skiav16.6.1`
 
 ***
 
@@ -1409,7 +1285,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - `ConsoleStyledString.DrawTo` 在 Skia 路径中绘制下划线和删除线
   - 使用 `SKFont.Metrics.UnderlinePosition` / `StrikeoutPosition` 定位装饰线
   - 支持 `FONTSTYLE` 指令的 Underline(8) / Strikeout(4) 位掩码
-
 
 ***
 

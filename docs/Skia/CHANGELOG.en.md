@@ -26,14 +26,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Fixed `Emuera.Headless` exiting with code 2 when `game.pak` is present but `ERB/` is absent on disk
 
-### Verification (summary)
-
-- `dotnet build Emuera.sln -c Debug --no-incremental`: 0 error / 977 warning (matches Skiav20.1.0 baseline); `Emuera.Headless` Debug: 0 error / 23 warning; `EncodingHandler.Tests`: 305 passed / 0 failed
-- No-pack regression: `已记录 2596`, parse counts 705337/28090/9284, both lazy tables byte-identical to baseline, 9877 enumerated entries identical; pack mode (real `game.pak`, 11,929 entries = ERB 5,357 + bad 6,572): first BuildTable has 2596 entries = ZIP CRC/length, second run Loaded; changing 1 lazy file yields only 1 Changed, changing an eager file leaves the table untouched; mixed disk-first, `ERATW_FORCE_PAK=1`, `bad/bad_apple*.txt` 6,572/6,572 character-identical to disk, CP932 / UTF-8 BOM / missing `""` / integer `LOADTEXT` and `SAVETEXT` all verified
-- `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` yields 23,813,980 B with `ProductVersion = 1824+v24+EMv18+EEv56+Skiav21`
-- Desktop real-device testing confirmed by the user; not verified: full 6,572-frame `@BADAPPLE` playback and frame timings (replaced by sampling + full real-pack direct reads), full `ERATW_FORCE_PAK=1` startup (no `plugins/` in pack; environment limitation)
-- **Android (SkiaX)**: kernel synced to Skiav21; **Android version**: `0.85.1` → `0.86.0` (versionCode 86 → 87); APK built and confirmed on a real device by the user
-
 ## [20.1.0] — AnalysisMode single/multi-file compile checking rebuilt (two-stage label index + target-only function body parsing; structured diagnostics written directly to `Analysis.log`/stdout; `--analysis-all`)
 
 ### Added
@@ -52,20 +44,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Eliminates the old AnalysisMode false positives caused by `LabelDictionary.Initialized=false` (≥99.6% of the old full-tree 11,012 warnings), the silent undefined-`CALL` hole, and `Analysis.log` display-buffer FIFO truncation (which lost the earliest 1,013 entries); argument errors no longer show a `MessageBox` and exit with `rc=0`.
 
-### Verification (summary)
-
-- `dotnet build Emuera.sln -c Debug --no-incremental`: 0 error / 978 warning (matches Skiav20.0.1 baseline); `Emuera.Headless` Release: 0 error / 23 warning; `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` yields `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.1.0`. On independent `%TEMP%` snapshots: 4 positive-control groups `rc=0` with 0 diagnostics; negative controls N1/N2/N2b/N4/N5/N7 all `rc=1` at the correct file/line (N7 covers both `[IF_DEBUG]` and `;#;`); U1–U3 `rc=2` without dialogs and U4 exits automatically even with `--CliDebug`; target isolation holds; `--analysis-all` over 4525 targets gives `lv2=0` (`SELECTCASE` 871→0, `MAKE_STR`/`MAKE_INT` 6,154→0); non-AnalysisMode headless `layout_log` PASS; `Analysis.log` matches stdout diagnostics line-for-line (including a 60-diagnostic sample). Not verified: long desktop GUI real-device regression, Android device/APK.
-
 ## [20.0.1] — Fixed block placeholder reservation failing once history reaches `MaxLog` (lost box heights / overlapping following blocks)
 
 ### Fixed
 
 - **Block placeholder reservation lost when history reaches `MaxLog`**: in `addRangeDisplayLine`, once `displayLineList.Count` is at `Config.MaxLog`, each `addDisplayLine` append evicts one line from the head, so after the loop `Count` still equals `startIdx`; `ApplyBlockPlaceholderReservation(startIdx)` returns early (`Count <= startIdx`) ⇒ placeholder rows for relatively positioned top-level divs are never materialized and following blocks overlap (measured with history full at 1500: toggling style 2 → classic → style 2 left the QOL page with `rows` 10 instead of 36). Fix: record the `deletedLines` baseline before the loop, then pass `max(0, startIdx - evicted)` (actual evicted count) as the effective start; when `MaxLog` is not full `evicted = 0`, so behavior is unchanged. Affects only HTML `<div>` block placeholder reservation (Skiav20+); no ERB syntax, save data, or EWP protocol changes.
 - **SkiaX (Android)**: `feature/xamarin` syncs the kernel fix; the independent SkiaX copy `Emuera.Xamarin/Platform/GameView/EmueraConsole.Print.cs` receives the same fix; **Android version**: `0.85.0` → `0.85.1` (versionCode 85 → 86, for kernel Skiav20.0.1).
-
-### Verification (summary)
-
-- `dotnet build Emuera.sln -c Debug --no-incremental`: 0 errors / 978 warnings (matches baseline); `Emuera.Headless` Release: 0 errors; `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` produces `ProductVersion = 1824+v24+EMv18+EEv56+Skiav20.0.1`; headless comparison (`MAX HISTORY LOG LINES:80` full-history fixture): before the fix `rows=10` / snapshot 610 lines, after the fix `rows=36` / snapshot 636 lines (identical to the 1500 configuration); SkiaX `Emuera.Xamarin.Core` builds for both TFMs with 0 errors. Not verified: real desktop GUI, Android device/APK.
 
 ## [20.0.0] — HTML `<div>` nested box layout (box tree / auto height / block placeholders / shared borders in rows); headless entry default debug mode and `time.log` fix
 
@@ -87,10 +71,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Loading time log `time.log` was always 0 bytes (WF-5 E2)**: the file stream previously declared inside `if (Config.DisplayReport)` in `EmueraConsole.Initialize` was released at block exit and never flushed; it now lives for the whole method with `try/finally` Flush/Dispose (covering the `process.Initialize` failure early return and exceptions). With `DISPLAY LOADING REPORT:YES`, `Init:Start`…`Init:End` are written correctly.
 
-### Verification (summary)
-
-- `dotnet build Emuera.sln -c Debug --no-incremental`: 0 error / 978 warning (matches clean baseline); desktop real-device smoke SMOKE-1: 36 PASS + 1 observation (transparent border limitation, not promised) out of 37, 0 FAIL; headless fixtures confirmed `[IF_DEBUG]`/`;#;` lines and `time.log` (600 B / 23 lines). Unverified: Android real device, desktop WF-5 regression, `process.Initialize` failure early-return path (static argument).
-
 ## [19.0.1] — Lines inside a filled HTML div no longer draw `TEXT_BGC` on top (fixes the double-layered INFO frame background); F11 fullscreen no longer topmost
 
 ### Fixed
@@ -106,7 +86,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **FORM interpolation `{}` / `%…%` generalization (FRM-1)**: both delimiters now accept any expression and dispatch the formatter by the expression's static type — `String` → `formatPercent` (with `LangManager.GetStrlenLang` full-width alignment), `Integer` / `Float` → `formatCurlyBrace` (numeric `ToString()`; Float uses the default `double.ToString()`). `{string}`, `%number%`, `{"literal"}`, `%123%`, `{cond ? "yes" # "no"}` are all valid (the expression ternary separator is `? #`, not `? :`); normal expansion (including width and `LEFT` alignment) is equivalent, differing only in the empty-expression error text (`EmptyBrace` / `EmptyPer`). **`{}` is the first standard; `%…%` is demoted to a compatibility fallback**
 - **Portability boundary**: the above is a **Skia variant (Skiav19+)** extension; original Emuera still accepts only integers in `{}` and only strings in `%%`, so scripts using `{string}` / `%number%` are not portable to the original engine. The lexer is unchanged, so the top-level `%` (modulo) inside `%…%` remains restricted — write modulo as `{A % 100}` or `%(A % 100)%`
-- **Implementation and verification (summary)**: only `StrForm.FromWordToken` changed (unified dispatch via `GetEraType()`, type checks kept); `dotnet build -c Debug --no-incremental` 0 error / 977 warnings (same as baseline); 14/14 cases pass, legacy-syntax regression is character-for-character identical
+- **Implementation (summary)**: only `StrForm.FromWordToken` changed (unified dispatch via `GetEraType()`, type checks kept)
 
 ### Fixed
 
@@ -173,12 +153,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - CP932 fallback happens only when UTF-8 decoding fails; missing files, access denials and other I/O errors propagate as-is instead of being reported as a successful load
 - Stream detection restores the caller's position on both the success and the exception path; CSV error-source echoes detect the encoding from the file actually read
 
-### Verification (2026-11-17)
-
-- Desktop: reaches the title screen in a directory with zero images and zero CSVs under `resources/`; 411 sampled sprites show `NULL=0` / 0 not-created; index mode vs degraded mode show 0 differences across 411×10 fields; all 3,374 index entries / 572.4 MiB are byte-identical to `ZipArchive` reads
-- `Emuera.csproj` / `Emuera.Headless.csproj` both 0 error; the user replied "test passed" for the dev-repo 17.4 smoke test (window launch / standing art / background)
-- Android: Core dual-TFM 0 error, APK 0 error; user device test passed
-
 ***
 
 ## [17.2.0] — EWP button surface and repaint timing (G1 / H5) + hover keep-alive
@@ -203,17 +177,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Tooltip identity switched to a content key** (`Title` + the button's own text + `PointX,Width`): reference comparison reset the balloon every frame on relayout-heavy screens, so the 400 ms delay never elapsed; `lastPointingString` still serves rikaichan by reference
 - Removed the `MoveMouse` fallbacks in `endTimer` x2 / `InputMouseKey` / `endMacro` (they only ran under `inputReq.NeedValue` and read physical coordinates)
 
-### Unverified
-
-- GUI eyeball pass on hover / tooltip (the user smoke-tested: highlight stays lit on the animated map, tooltip works)
-- Android device (SkiaX side only verifies the dual-TFM build)
-
-### Verification (2026-11-05)
-
-- `dotnet build Emuera.sln -c Debug` 0 error (971 pre-existing CA warnings); `Emuera.Headless` 0 error
-- eraWire `g1_button_gate` / `h5_redraw_gate` / `g3_sprite_rt_gate` / `g4_title_img_gate` / `imgset6_fe_probe` PASS; `t7_docs_audit` PASS
-- eraWire `pixel_frame_gate --headless` PASS
-
 ***
 
 ## [17.1.0] — Runtime sprite invalidation (R-IMG-1b)
@@ -228,14 +191,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - A stale rev returns `sprite.data.fail{code:"expired"}` (not `not_found`). `ClearDisplay` / `sys.title` are exceptions: snapshot and `expired` are cleared together and old revs return `not_found`
 - **Version signature**: `Skiav17` -> `Skiav17.1`
-
-### Unverified
-
-- Eyeball check of the real `MOB_SYSTEM` preview rebuild chain
-
-### Verification (2026-11-04)
-
-- eraWire `rimg1b_sprite` / `rimg1b_fe` / `tierb` PASS; `t7_ci` 15 suites PASS
 
 ***
 
@@ -253,17 +208,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Memory optimisation**: `Preload.ClearAndCompact()` after ERB/CSV compilation (drop source cache + full compacting GC + LOH `CompactOnce`; measured on eraTW: title screen working set 1.08 GB → 0.67 GB, after load 1.36 GB → 1.01 GB). `SharedBitmapCache` switched from "max 200 entries" to a **256 MB hard byte-budget LRU**; `AnimSpriteCache` gains a 256 MB frame-byte budget; `SKBitmap.Decode` moved out of the global lock
 - **Version signature**: `Skiav16.6.15` → `Skiav17` (`1824+v24+EMv18+EEv56+Skiav17`)
-
-### Unverified
-
-- GUI `Emuera.exe --ewp` + minimised startup boot race (`meta.state` stuck at boot, ~50% reproduction; unrelated to the bg feature, tracked as a startup-side issue)
-
-### Verification (2026-11-04)
-
-- `dotnet build Emuera.sln -c Debug` 0 errors (950 pre-existing CA warnings); eraWire `rimg1a_bg_gate` PASS (`bg.set`×20 / `bg.data` 8 revs / `bgDropped=14` / `bgSkippedIdentical 0→2` / `pending` positive case / old FE sees zero events)
-- eraWire `t7_ci` all 12 suites pass functionally (`n2` text hashes re-run on this build's GUI engine)
-- headless real staging (4100 ERB files): first line in 7.7 s, working set 732 MiB (no-render basis)
-- Audio listening, GUI screenshots and VN feel remain user-side smoke tests
 
 ***
 
@@ -283,13 +227,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `hello.caps` adds `audio.instances` / `audio.bus` / `audio.transitions` / `audio.meta` (old FEs ignore them)
 - Audio intents before hello.ok are recorded in the v1 shadow and rebuilt by `audio.sync`; v0.2 / no audio still discard them (no resend)
 
-### Verification (2026-10-31)
-
-- eraWire `r_aud_wire.py --g1v1` **PASS 139/139**: 55 handles (44 new + 11 legacy) late-connect sync 75,031 B ≤128 KiB, sync is the first v1 event, stealing / `steal:none` / per-track limit, `STOPSOUND` × `deferred`, unknown-handle reports, `no_device` lock and `restored`, degradation matrix without `bus` / `transitions` / `meta`
-- v0.2 zero regression: `--g1` 120/120; `--g4` old FE sees 0 v1 events
-- Real devices / listening / PCM remain a user smoke test; ⛔ not claiming audio is available
-- Version signature: `Skiav16.6.12` → `Skiav16.6.13`
-
 ***
 
 ## [16.6.12] — Animation frame tables inside `div.children` (N-4 wrap-up)
@@ -298,11 +235,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Optional `anim{count,delays}` on div child `img`**: same shape as top-level spans (cap `sprite.export`). Previously only top-level inline `<img>` carried a frame table, so animated sprites inside `div.children` were treated as static images; old FEs ignore the key and the protocol version is unchanged
 - Negative `rev` in `sprite.req` keeps its meaning (`frame = -rev-1`); div-level animation reuses the same on-demand frame path
-
-### Verification
-
-- eraWire `r3c_anim_gate` div case PASS: a real `<div><img anim></div>` child span carries `anim{count,delays}`, and pseudo-rev frames match the source frame pixel-for-pixel; Godot FE offline checks confirm div-child request/hit/phase independence
-- Version signature: `Skiav16.6.11` -> `Skiav16.6.12`
 
 ***
 
@@ -314,12 +246,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Negative `rev` in `sprite.req` = animation-frame pseudo key** (`frame = -rev-1`): captures that frame into the existing LRU/rev/failure semantics (96 entries / 32 MiB); success returns `sprite.data{…,"frame":k}` with the pseudo key echoed in `rev`, failure goes to `sprite.data.fail`
 - `SpriteAnime` / `SpriteAnimated` gain `FrameCount`, `GetDelays()` and per-frame drawing
 
-### Verification
-
-- eraWire `r3c_anim_gate` **PASS (both types)**: animated webp (159 frames × 270×270) frames 0/79/158 and ANIME CSV (121 frames × 500×500×42 ms) frames 0/60/120 all match the source pixel-for-pixel; FE offline render test PASS
-- Correction: the earlier observation that "l13 webp falls back to a static first frame" **does not hold** — that run used the 16.6.10 build, which did not yet include this feature
-- Version signature: `Skiav16.6.10` -> `Skiav16.6.11`
-
 ***
 
 ## [16.6.10] — EWP `sys.scroll` (programmatic scrolling) and snapshot scroll position
@@ -329,11 +255,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - FE→VM `sys.scroll{value|delta}`: same state path as the mouse wheel (`ScrollValue → NotifyUserScrolled → RefreshStrings(true)`), clamped to `[0, ScrollMaximum]`
 - `sys.state` / `snapshot.full` gain optional `scroll{value,max,visible,top}` (`visible=floor(RenderHeight/LineHeight)`, `top=first visible line`); old FEs ignore it
 
-### Verification
-
-- eraWire `r3b2_visible_gate` PASS: clock line 780/842 → scrolled to 792 (top 741), GUI⇄FE edges 0/0/0/0; title unchanged
-- Version signature: `Skiav16.6.9` -> `Skiav16.6.10`
-
 ***
 
 ## [16.6.9] — button rects derive/self-check from the real display-list bottom
@@ -342,11 +263,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `GetSelectableButtonRects`/`HitTestButtonAt` bottom line from `ScrollValue-1` (stale `ScrollMaximum`, 41–50 lines off) to `displayLineList.Count-1`; latest-row rects no longer fall off-screen
 - `sys.state.rectDiag` failure-reason breakdown + `renderInvalid` startup-race guard (clean degradation, no degenerate rects)
-
-### Verification
-
-- Real device: main menu 54/54, saves 39/46, menu-screen rect real click PASS; `rect_gate` R1–R7 unchanged
-- Version signature: `Skiav16.6.8` -> `Skiav16.6.9`
 
 ***
 
@@ -361,11 +277,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Wire `text` collapsed to only the last div when multiple sibling divs existed (`ConsoleButtonString.ToString` now uses a local builder)
 - `ConsoleDivPart` gains read-only views for span serialization
 
-### Verification
-
-- Real eratw `bodyGraph_*`: one line with 11 divs / 37 child spans / 5 runtime rt; GUI⇄FE 5 images edge diff 0
-- Version signature: `Skiav16.6.7` -> `Skiav16.6.8`
-
 ***
 
 ## [16.6.7] — inline runtime pixels W0 (explicit cm failure / snapshot re-signed revs)
@@ -374,11 +285,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `CaptureInline` takes the actual `ColorMatrix`: cm images still get a rev but request `not_exportable/color_matrix` (never an unfiltered success image)
 - `snapshot.full` rebuilds spans, recaptures and signs new revs for retained rt lines; old revs stay immutable, out-of-capacity returns explicit `expired`
-
-### Verification
-
-- G1/G2/G3 (`r3b2_inline_gate` / `r3b2_integration_gate`) + live `rerun-w0` PASS
-- Version slot `Skiav16.6.7`
 
 ***
 
@@ -389,11 +295,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Optional `spans` on `legacy.line` / `snapshot.full.lines[]` (gated by `legacy.spans`): codepoint offsets; text/img/shape/div/unsupported; parsed color/x/advance/draw; `text`/`AltText` unchanged
 - `sys.state` gains `spansEnabled/spansEmitted/spansSkipped`
 
-### Verification
-
-- `r3b_spans_gate` / `r3b1_fe_gate` (incl. real event streams) PASS; n2 text hash unchanged
-- Version signature: `Skiav16.6.5` -> `Skiav16.6.6`
-
 ***
 
 ## [16.6.5] — `meta.metrics` adds draw origin / baseline / default colors
@@ -402,11 +303,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `originX` (text/img/rect only; not on div background/border), `baselineOffset`, `foreColor`/`bgColor`; old FEs ignore them, `hello.proto` unchanged
 
-### Verification
-
-- `text_pixel_gate` / `fdiv_gate` / V8 full regression PASS
-- Version signature: `Skiav16.6.4` -> `Skiav16.6.5`
-
 ***
 
 ## [16.6.4] — `HTML_PRINT_ISLAND` div drawing fix
@@ -414,11 +310,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Only island lines set `DrawDivInline` (normal lines keep escapedParts to avoid double drawing); three surfaces (desktop GUI / desktop pixel / headless pixel) bbox edge diff 0
-
-### Verification
-
-- `island_probe` three-surface bbox edge diff 0; C2-island card closed
-- Version slot `Skiav16.6.4`
 
 ***
 
@@ -429,11 +320,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The `ConsoleDivPart` open tag appends `align='center'|'right'` when the first child line is not left-aligned (left is omitted, so most line text is unchanged). `legacy.line` is a plain-text serialization and previously dropped `<p align>`, so frontends could not restore div text alignment
 - Attribute-only addition; drawing/layout unchanged; old frontends ignore unknown attributes
 
-### Verification
-
-- `dotnet build` 0 error; eraWire `fdiv_gate` U/R/L/G PASS (including n2/r1/c3 regressions); V8-A/V8-B reruns: see eraWire E4 card section 12
-- Version signature: `Skiav16.6.2` -> `Skiav16.6.3`
-
 ***
 
 ## [16.6.2] — unified layer draw basis (fixes +2px offset)
@@ -443,11 +329,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `ImageLayer` drawing used `graph.LocalClipBounds` for the Y basis (desktop SKControl measured 1802x923), while text/CBG use `window.RenderWidth/RenderHeight` (1782x921) -> layers were shifted +2px. Now unified to `window.RenderWidth/RenderHeight`, matching the `sprite.set` `y+renderH-h` semantics
 - Only affects GUI/pixel layer placement (-2px); headless has identical values and is unchanged
 
-### Verification
-
-- eraWire E4: V8-A/V8-B mask 100%, shift [0,0], maxDiff <=1; `r2_gate` (including live/realPixel) / `c3` / `r1` / `fdiv` / `n2` regressions PASS
-- Version signature: `Skiav16.6.1` -> `Skiav16.6.2`
-
 ***
 
 ## [16.6.1] — keep div color alpha in legacy.line (faithful translucent div compositing)
@@ -456,11 +337,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `ConsoleDivPart` `color` / `bcolor` tags now use ARGB serialization: opaque stays 6-digit `#RRGGBB`, translucent becomes 8-digit `#AARRGGBB` (new `HtmlManager.GetColorToStringArgb` and `Utils.AddColorParamArgb` / `AddColorParam4Argb`). `GetColorToString` is unchanged (font colors / shapes / clipboard keep 6-digit)
 - Only div tag text is affected; the GUI/pixel drawing path is unchanged. Fixes the default Flan `0x807B0000` being written as `#7B0000` in `legacy.line`
-
-### Verification
-
-- `dotnet build` 0 error, `n2` text hash unchanged, `fdiv_gate` U/R/L PASS, E4-A regression PASS
-- Version signature: `Skiav16.6.0` -> `Skiav16.6.1`
 
 ***
 
