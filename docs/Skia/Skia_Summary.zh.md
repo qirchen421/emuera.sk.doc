@@ -153,6 +153,7 @@
     - 构建函数→文件的映射表
     - `CALL` 时若存在未加载的函数则加载对应 ERB 文件
     - 大幅缩短大型游戏的启动时间
+    - 懒加载表按文件管理版本（磁盘 mtime／`game.pak` 条目 version），只重读改动的文件（v21.0+：重复检查 O(1) 化，支持 `ERB/` 入包）
 
 ### ![](../assets/images/IconSK.webp)全屏模式 (F11)
 !!! summary ""
@@ -201,7 +202,7 @@
     - **AnimSpriteCache**：动画精灵 LRU 缓存（max 6 ＋ **256 MB 帧字节预算**，v16.6.14），超出时 Evict 释放帧数据，再次访问时重新解码
     - **SpriteAnime 优化**：修复同一文件重复解码导致的内存爆炸
     - **懒加载索引**：CSV 预加载仅建立内存字典索引（v17.4 起由 SQLite :memory: 改为 `Dictionary`，行序与旧 `ORDER BY FrameIndex` 等价），图片数据 0 字节，首次渲染时才解码
-    - **资源包**：`resources.pak` 单文件容器，把立绘/表情/差分/背景与图片 CSV 收进一个 ZIP 随包分发；磁盘同名文件优先、包只补缺口；索引态 `RandomAccess` 直读（宽高 0 I/O），索引缺失或损坏自动退化 `ZipArchive`；`ERATW_FORCE_PAK=1` 强制查包
+    - **资源包**：`resources.pak` 单文件容器，把立绘/表情/差分/背景与图片 CSV 收进一个 ZIP 随包分发；磁盘同名文件优先、包只补缺口；索引态 `RandomAccess` 直读（宽高 0 I/O），索引缺失或损坏自动退化 `ZipArchive`；`ERATW_FORCE_PAK=1` 强制查包。v21.0+：同一机制扩展至 `game.pak`，可把 `ERB/` 与 `bad/` 一并入包（v2 索引条目 version 让懒加载表只重读真正改动的文件，`LOADTEXT` 未命中磁盘时回退读包）
     - **DIV 渲染优化**：命中测试 O(1) 定位 + Y 轴预过滤
     - **ToolTip 防遮挡**：屏幕边缘自动反转
 
@@ -1000,7 +1001,7 @@
 ### ![](../assets/images/Icondotnet.webp)![](../assets/images/IconSK.webp)Preload 字节级缓存
 !!! summary ""
 
-    启动时将 ERB/CSV 文件预加载到内存。通过 `EraStreamReader.OpenOnCache()` 从缓存读取，避免磁盘 IO。编译完成后调用 `Preload.ClearAndCompact()` 释放源码缓存（一次 LOH 压缩 GC），需要时再从磁盘回读（v16.6.14；eraTW 实测标题界面工作集 1.08 GB → 0.67 GB）。
+    启动时将 ERB/CSV 文件预加载到内存。通过 `EraStreamReader.OpenOnCache()` 从缓存读取，避免磁盘 IO。编译完成后调用 `Preload.ClearAndCompact()` 释放源码缓存（一次 LOH 压缩 GC），需要时再从磁盘回读（v16.6.14；eraTW 实测标题界面工作集 1.08 GB → 0.67 GB）。v21.0+：`lazyloading.cfg` 指定的懒目录在启动预加载时跳过，未缓存文件在首次引用时从磁盘读取。
 
 ### ![](../assets/images/Icondotnet.webp)![](../assets/images/IconSK.webp)Stopwatch 高精度计时
 !!! summary ""

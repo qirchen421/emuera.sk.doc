@@ -4,6 +4,35 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [21.0.0] — Faster startup loading (O(1) lazy-table dedup / Preload skips lazy directories / rename regex precondition); RPK extends `game.pak` (bundle `ERB/` and `bad/`, in-pack version for lazy tables, `LOADTEXT` pack fallback)
+
+### Added
+
+- **Game pack `game.pak` (RPK Phase 2)**: the resource-pack capability extends from `resources/` to `ERB/` and `bad/`. Alongside `resources.pak` / `resources.zip`, `game.pak` / `game.zip` can be loaded (two slots; the v2 index stores `version = (crc32 << 32) | length` per entry). A same-named file on disk wins; the pack only fills gaps. `ERATW_FORCE_PAK=1` forces pack lookup. `ERB/` and `bad/` can be distributed inside `game.pak` without extracting (extracting still works)
+- **In-pack version for the lazy-loading table**: validation and writing of the lazy-loading table now use the in-pack entry version as well as disk mtime; replacing `game.pak` re-reads only lazy files that actually changed (no full-table invalidation). The `lazyloading*.bin` format and `LAZY_VERSION=1` are unchanged
+- **`LOADTEXT` pack fallback**: string-argument `LOADTEXT` resolves relative paths against cwd, then `Program.ExeDir`, and falls back to the pack when disk misses (all 6,572 `bad/bad_apple*.txt` frames can play without extracting). Integer `LOADTEXT` (save text) and `SAVETEXT` are unchanged
+- **Headless pack awareness**: the `Emuera.Headless` startup directory check consults the pack too, so a layout with `game.pak` and no `ERB/` on disk can start
+
+### Changed
+
+- **Faster startup loading**:
+  - Lazy-table dedup changed from linear scan to a per-file-name cache (O(1)); table load 1.47–2.16 s → 0.21–0.34 s, content and format unchanged
+  - `Preload` now skips the lazy directories listed in `lazyloading.cfg` at startup instead of reading and decoding the whole lazy tree (about 196 MB on eraTW; uncached files are read from disk on first use). `File:Preload:End` 1.14–1.74 s → 0.21–0.25 s, startup peak working set about −426 MB (measured on eraTW)
+  - The rename regex gains a precondition requiring both `[[` and `]]` in the line (regex and replacement logic unchanged; lines entering the regex −99.11%)
+  - `ClearAndCompact` at the end of compilation is kept as before (the relaxed variants added +127–160 MB steady-state memory)
+- **Unified pack lookup**: file enumeration and version lookup go through one virtual file layer (union of disk enumeration and pack entries; pack-only entries appended in relative-path order). Switching between disk and pack rebuilds the whole table once due to differing version domains, then stabilizes (expected behaviour)
+
+### Fixed
+
+- Fixed `Emuera.Headless` exiting with code 2 when `game.pak` is present but `ERB/` is absent on disk
+
+### Verification (summary)
+
+- `dotnet build Emuera.sln -c Debug --no-incremental`: 0 error / 977 warning (matches Skiav20.1.0 baseline); `Emuera.Headless` Debug: 0 error / 23 warning; `EncodingHandler.Tests`: 305 passed / 0 failed
+- No-pack regression: `已记录 2596`, parse counts 705337/28090/9284, both lazy tables byte-identical to baseline, 9877 enumerated entries identical; pack mode (real `game.pak`, 11,929 entries = ERB 5,357 + bad 6,572): first BuildTable has 2596 entries = ZIP CRC/length, second run Loaded; changing 1 lazy file yields only 1 Changed, changing an eager file leaves the table untouched; mixed disk-first, `ERATW_FORCE_PAK=1`, `bad/bad_apple*.txt` 6,572/6,572 character-identical to disk, CP932 / UTF-8 BOM / missing `""` / integer `LOADTEXT` and `SAVETEXT` all verified
+- `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` yields 23,813,980 B with `ProductVersion = 1824+v24+EMv18+EEv56+Skiav21`
+- Desktop real-device testing confirmed by the user; not verified: Android/SkiaX real device (kernel merge separate), full 6,572-frame `@BADAPPLE` playback and frame timings (replaced by sampling + full real-pack direct reads), full `ERATW_FORCE_PAK=1` startup (no `plugins/` in pack; environment limitation)
+
 ## [20.1.0] — AnalysisMode single/multi-file compile checking rebuilt (two-stage label index + target-only function body parsing; structured diagnostics written directly to `Analysis.log`/stdout; `--analysis-all`)
 
 ### Added

@@ -4,6 +4,35 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [21.0.0] — 启动读取性能优化（懒加载表 O(1) 去重／Preload 跳过懒目录／rename 正则前置）；RPK 扩展 `game.pak`（`ERB/`、`bad/` 入包、懒表包内版本、`LOADTEXT` 包回退）
+
+### 新增
+
+- **游戏包 `game.pak`（RPK 二期）**：资源包能力从 `resources/` 扩展到 `ERB/` 与 `bad/`。`resources.pak`／`resources.zip` 之外可再加载 `game.pak`／`game.zip`（双槽；v2 索引每条目保存 `version = (crc32 << 32) | length`）。同名文件磁盘优先、包只补缺口；`ERATW_FORCE_PAK=1` 强制查包。可把 `ERB/` 与 `bad/` 收进 `game.pak` 分发而无需解压（解压也可运行）
+- **懒加载表包内版本**：懒加载表的校验与写表从仅看磁盘 mtime 扩展为磁盘 mtime ｜ 包内条目 version；换新 `game.pak` 只重读真正改动的懒文件（不触发全表失效）。`lazyloading*.bin` 表格式与 `LAZY_VERSION=1` 不变
+- **`LOADTEXT` 包回退**：字符串参数 `LOADTEXT` 的相对路径按 cwd → `Program.ExeDir` 顺序查磁盘，均未命中时从包读取（`bad/bad_apple*.txt` 6,572 帧可不解压直接播放）；整数参数 `LOADTEXT`（存档文本）与 `SAVETEXT` 不变
+- **无头入口包态支持**：`Emuera.Headless` 启动目录检查也参照包，磁盘无 `ERB/`、仅有 `game.pak` 的布局也能启动
+
+### 变更
+
+- **启动读取优化**：
+  - 懒加载表构建的重复检查由线性扫描改为按文件名缓存（O(1)）；表加载 1.47~2.16 秒 → 0.21~0.34 秒，内容与格式不变
+  - `Preload` 启动时跳过 `lazyloading.cfg` 指定的懒目录，不再整读解码约 196 MB 懒目录（未缓存文件在首次引用时从磁盘读）；`File:Preload:End` 1.14~1.74 秒 → 0.21~0.25 秒，启动峰值工作集约 −426 MB（eraTW 实测）
+  - rename 替换正则增加前置判定：仅当行内含 `[[` 与 `]]` 才进入正则（正则与替换逻辑不变，进入正则行 −99.11%）
+  - 编译结束仍保留原 `ClearAndCompact`（弱化方案稳态内存 +127~160 MB，未采用）
+- **包态路径统一**：文件枚举、版本获取等汇总到统一虚拟文件层（磁盘枚举＋包内条目的并集，包专属条目按相对路径排序）；磁盘↔包切换时因版本体系不同会一次性重建全表后稳定（正常行为）
+
+### 修复
+
+- 修复磁盘无 `ERB/` 目录、仅有 `game.pak` 时 `Emuera.Headless` 以退出码 2 无法启动的问题
+
+### 验证（概要）
+
+- `dotnet build Emuera.sln -c Debug --no-incremental` 0 error／977 warning（与 Skiav20.1.0 基线一致）；`Emuera.Headless` Debug 0 error／23 warning；`EncodingHandler.Tests` 305 passed／0 failed
+- 无包回归：`已记录 2596`、解析计数 705337/28090/9284、懒表两件与基线逐字节一致、枚举 9877 项逐项一致。包态（真 `game.pak` 11,929 条＝ERB 5,357＋bad 6,572）：首次 BuildTable 2596 项＝ZIP CRC/长度、二次 Loaded；改 1 个懒文件仅 1 项 Changed，改 eager 文件不动表；混合态磁盘优先、`ERATW_FORCE_PAK=1`、`bad/bad_apple*.txt` 6,572/6,572 与磁盘逐字符一致、CP932／UTF-8 BOM／缺失 `""`／整数型 `LOADTEXT`·`SAVETEXT` 均验
+- `dotnet publish Emuera/Emuera.csproj -c Release-NAudio -r win-x64 --self-contained false` 产物 23,813,980 B、`ProductVersion = 1824+v24+EMv18+EEv56+Skiav21`
+- 桌面实机由用户确认通过；未验：Android/SkiaX 实机（内核合并另行）、`@BADAPPLE` 6,572 帧完整播放与帧耗时（抽样＋真包全量直读替代）、`ERATW_FORCE_PAK=1` 完整启动（包内未含 `plugins/`，环境限制）
+
 ## [20.1.0] — AnalysisMode 单/多文件编译检查重构（两阶段索引＋目标函数体解析；结构化诊断直写 `Analysis.log`／stdout；`--analysis-all`）
 
 ### 新增

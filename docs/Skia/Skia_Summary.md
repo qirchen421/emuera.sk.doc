@@ -153,6 +153,7 @@
     - 関数→ファイルのマッピングテーブルを構築
     - `CALL`時に未ロードの関数があれば該当ERBファイルをロード
     - 大規模ゲームの起動時間を大幅に短縮
+    - 遅延テーブルはファイル単位のバージョン（ディスク mtime／`game.pak` 内エントリ version）で管理し、変更されたファイルのみ再読み込み（v21.0+：重複チェック O(1) 化、`ERB/` のパック内包に対応）
 
 ### ![](../assets/images/IconSK.webp)全画面モード (F11)
 !!! summary ""
@@ -201,7 +202,7 @@
     - **AnimSpriteCache**：アニメーション精霊LRUキャッシュ（max 6 ＋ **256 MB フレームバイト予算**、v16.6.14）、超過時Evictでフレームデータ解放、再アクセス時に再デコード
     - **SpriteAnime最適化**：同一ファイルの重複デコードによるメモリ爆発を修正
     - **遅延読み込みインデックス**：CSVプリロードはメモリ辞書インデックスのみ構築（v17.4 で SQLite :memory: から `Dictionary` へ変更、行順は旧 `ORDER BY FrameIndex` と等価）、画像データは0バイト、初回レンダリング時にデコード
-    - **リソースパック**：`resources.pak` 単一ファイルコンテナ。立ち絵／表情／差分／背景と画像 CSV を 1 つの ZIP に収めて同梱する。ディスク上の同名ファイルが優先でパックは欠落分のみ補完。インデックスモードは `RandomAccess` 直読み（幅高さ 0 I/O）、インデックス欠落／破損時は `ZipArchive` へ自動退化。`ERATW_FORCE_PAK=1` でパック強制参照
+    - **リソースパック**：`resources.pak` 単一ファイルコンテナ。立ち絵／表情／差分／背景と画像 CSV を 1 つの ZIP に収めて同梱する。ディスク上の同名ファイルが優先でパックは欠落分のみ補完。インデックスモードは `RandomAccess` 直読み（幅高さ 0 I/O）、インデックス欠落／破損時は `ZipArchive` へ自動退化。`ERATW_FORCE_PAK=1` でパック強制参照。v21.0+：同じ仕組みを `game.pak` に拡張し、`ERB/` と `bad/` もパック内包できる（v2 インデックスのエントリ version により遅延読み込みテーブルは変更ファイルのみ再読み込み、`LOADTEXT` はディスク未命中時にパックへフォールバック）
     - **DIV レンダリング最適化**：ヒットテストO(1)定位 + Y軸プレフィルタリング
     - **ToolTip防遮蔽**：画面端で自動反転
 
@@ -1012,7 +1013,7 @@
 ### ![](../assets/images/Icondotnet.webp)![](../assets/images/IconSK.webp)Preload バイトレベルキャッシュ
 !!! summary ""
 
-    起動時にERB/CSVファイルをメモリにプリロード。`EraStreamReader.OpenOnCache()`でキャッシュから読み取り、ディスクIOを回避。コンパイル完了後は `Preload.ClearAndCompact()` でソースキャッシュを解放し（LOH 圧縮 GC を 1 回）、必要時にディスクから再読込する（v16.6.14。eraTW 実測：タイトル画面ワーキングセット 1.08 GB → 0.67 GB）。
+    起動時にERB/CSVファイルをメモリにプリロード。`EraStreamReader.OpenOnCache()`でキャッシュから読み取り、ディスクIOを回避。コンパイル完了後は `Preload.ClearAndCompact()` でソースキャッシュを解放し（LOH 圧縮 GC を 1 回）、必要時にディスクから再読込する（v16.6.14。eraTW 実測：タイトル画面ワーキングセット 1.08 GB → 0.67 GB）。v21.0+：`lazyloading.cfg` の遅延ディレクトリは起動時プリロードから除外し、未キャッシュ分は初回参照時にディスクから読む。
 
 ### ![](../assets/images/Icondotnet.webp)![](../assets/images/IconSK.webp)Stopwatch 高精度計時
 !!! summary ""
