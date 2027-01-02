@@ -131,6 +131,9 @@
     初次公开发布。
 
 ## Emuera.EE
+=== "v57"
+	* 修复了 ERD 无法用于二维数组角色变量的问题
+
 === "v56"
 	* 新增功能：[`PluginAvailableWarn`](../EMEE/EMEE_Summary.zh.md#pluginavailablewarn) 配置项。控制外部插件功能启用时是否显示警告。
 	* 规格变更：移除 `pluginsAware.txt` 安全检查机制，替换为 `PluginAvailableWarn` 配置项。

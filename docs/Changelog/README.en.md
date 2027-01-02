@@ -133,6 +133,9 @@ hide:
     * Initial release
 
 ## Emuera.EE
+=== "v57"
+	* Fixed bug where ERD could not be used with 2D array character variables
+
 === "v56"
 	* Feature added: [`PluginAvailableWarn`](../EMEE/EMEE_Summary.en.md#pluginavailablewarn) config item. Controls whether to show a warning when external plugin functionality is enabled.
 	* Specification change: Removed `pluginsAware.txt` safety check. Replaced with `PluginAvailableWarn` config item.
