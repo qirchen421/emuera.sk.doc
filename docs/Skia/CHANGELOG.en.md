@@ -4,6 +4,13 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [21.0.1] — Upstream EEv57 sync (ERD fix for 2D array character variables)
+
+### Fixed
+
+- Sync upstream EEv57 (`7b15438`): fixed ERD string indexing not working for 2D array character variables (`ConstantData.GetKeywordDictionary` tail block: `index != allowIndex` → `index > allowIndex`, three error messages `code.ToString()` → `varname`)
+- **Android (SkiaX)**: kernel synced to Skiav21.0.1; **Android version**: `0.86.0` → `0.86.1` (versionCode 87 → 88, for kernel Skiav21.0.1)
+
 ## [21.0.0] — Faster startup loading (O(1) lazy-table dedup / Preload skips lazy directories / rename regex precondition); RPK extends `game.pak` (bundle `ERB/` and `bad/`, in-pack version for lazy tables, `LOADTEXT` pack fallback)
 
 ### Added

@@ -4,6 +4,13 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [21.0.1] — 上流 EEv57 同期（二次元配列キャラクタ変数の ERD 修正）
+
+### 修正
+
+- 上流 EEv57（`7b15438`）を同期：二次元配列キャラクタ変数で ERD 文字列添字が使えない不具合を修正（`ConstantData.GetKeywordDictionary` 末尾ブロックの `index != allowIndex` → `index > allowIndex`、エラーメッセージ 3 か所の `code.ToString()` → `varname`）
+- **Android（SkiaX）**：カーネルを Skiav21.0.1 に同期；**Android バージョン**：`0.86.0` → `0.86.1`（versionCode 87 → 88、対応カーネル Skiav21.0.1）
+
 ## [21.0.0] — 起動読み込みの高速化（遅延テーブル O(1) 化／Preload の遅延ディレクトリ除外／rename 正規表現の前置判定）；RPK 拡張 `game.pak`（`ERB/`・`bad/` のパック内包、遅延テーブルのパック内バージョン、`LOADTEXT` のパックフォールバック）
 
 ### 追加

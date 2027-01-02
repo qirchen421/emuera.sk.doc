@@ -4,6 +4,13 @@ All notable changes to Emuera-SKIA will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [21.0.1] — 同步上游 EEv57（二维数组角色变量 ERD 修复）
+
+### 修复
+
+- 同步上游 EEv57（`7b15438`）：修复 ERD 字符串索引在二维数组角色变量上不可用的问题（`ConstantData.GetKeywordDictionary` 尾块下标判定 `index != allowIndex` → `index > allowIndex`，三处错误信息 `code.ToString()` → `varname`）
+- **Android（SkiaX）**：内核同步 Skiav21.0.1；**Android 版本**：`0.86.0` → `0.86.1`（versionCode 87 → 88，对应内核 Skiav21.0.1）
+
 ## [21.0.0] — 启动读取性能优化（懒加载表 O(1) 去重／Preload 跳过懒目录／rename 正则前置）；RPK 扩展 `game.pak`（`ERB/`、`bad/` 入包、懒表包内版本、`LOADTEXT` 包回退）
 
 ### 新增
